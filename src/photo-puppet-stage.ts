@@ -393,37 +393,17 @@ export class PhotoPuppetStage implements PetRenderer {
     return this.canvas;
   }
 
-  /**
-   * Click routing: the face/ears trigger a blissful petting reaction; body
-   * pixels keep the hop/wiggle reaction. Walking stops on a click.
-   */
+  /** Basic photo-puppet response; expressive interactions live on XiaoBai. */
   tapAt(clientX: number, clientY: number): 'head' | 'body' | null {
     const canvas = this.canvas;
     const ctx = this.context;
-    const manifest = this.manifest;
-    if (!canvas || !ctx || !manifest) return null;
+    if (!canvas || !ctx) return null;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
     const px = Math.floor(((clientX - rect.left) / rect.width) * canvas.width);
     const py = Math.floor(((clientY - rect.top) / rect.height) * canvas.height);
     if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) return null;
     if (ctx.getImageData(px, py, 1, 1).data[3] < 16) return null;
-    if (this.walking) {
-      this.stopWalk();
-      return 'body';
-    }
-    // Approximate inverse of the body scale (tiny sway/breath/hop ignored for
-    // hit classification). The ellipse covers the whole head including ears.
-    const [pw, ph] = manifest.canvas;
-    const localX =
-      pw / 2 + ((px - canvas.width / 2) * pw) / (canvas.width * this.scale);
-    const localY = ph - ((canvas.height - py) * ph) / (canvas.height * this.scale);
-    const ex = (localX - 386) / 260;
-    const ey = (localY - 250) / 190;
-    if (ex * ex + ey * ey <= 1) {
-      this.triggerPetting();
-      return 'head';
-    }
     this.triggerReaction();
     return 'body';
   }
@@ -437,44 +417,6 @@ export class PhotoPuppetStage implements PetRenderer {
   /** Starts the click reaction (hop + head wiggle) programmatically. */
   triggerReaction(): void {
     this.reactionStart = performance.now();
-  }
-
-  /** Starts the blissful closed-eye head-pat reaction (used by click/menu). */
-  triggerPetting(): void {
-    this.pettingStart = performance.now();
-    this.pettingProgress = 0;
-    this.reactionStart = null;
-    this.reactionProgress = null;
-  }
-
-  /** Starts a timed horizontal walk; returns false if no side asset is loaded. */
-  startWalk(direction: number, durationMs = 5200): boolean {
-    if (!this.walkSideImage || this.walking) return false;
-    const now = performance.now();
-    this.walkDirection = direction < 0 ? -1 : 1;
-    this.walkEndAt = now + Math.max(500, durationMs);
-    this.walkPhase = 0;
-    this.walkAccumulator = 0;
-    this.walkLastStepAt = now;
-    this.walkEndPending = false;
-    this.walking = true;
-    this.pettingStart = null;
-    this.pettingProgress = null;
-    this.reactionStart = null;
-    this.reactionProgress = null;
-    this.blinkStart = null;
-    return true;
-  }
-
-  /** Stops the walk; the next frame emits walkEnded so the shell saves position. */
-  stopWalk(): void {
-    if (!this.walking) return;
-    this.walking = false;
-    this.walkEndPending = true;
-  }
-
-  isWalking(): boolean {
-    return this.walking;
   }
 
   getDebugState(): Record<string, unknown> {

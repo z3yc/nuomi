@@ -6,8 +6,13 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-pub const SUPPORTED_SKINS: [&str; 3] = ["photo-primary", "photo-cozy", "haru-sample"];
-pub const DEFAULT_SKIN: &str = "photo-primary";
+pub const SUPPORTED_SKINS: [&str; 4] = [
+    "xiaobai-bichon",
+    "photo-primary",
+    "photo-cozy",
+    "haru-sample",
+];
+pub const DEFAULT_SKIN: &str = "xiaobai-bichon";
 pub const MIN_SCALE: f64 = 0.25;
 /// Default to a compact pet; 100% fills the fixed window and can feel huge.
 const DEFAULT_SCALE: f64 = 0.6;
@@ -176,7 +181,7 @@ mod tests {
         let store = SettingsStore::load(&path);
         let s = store.get();
         assert_eq!(s.scale, 0.6);
-        assert_eq!(s.skin_id, "photo-primary");
+        assert_eq!(s.skin_id, DEFAULT_SKIN);
         assert!(s.always_on_top);
         assert_eq!(s.window_x, None);
     }
@@ -250,9 +255,14 @@ mod tests {
     }
 
     #[test]
-    fn accepts_photo_test_skins_and_falls_back_to_primary_photo() {
+    fn accepts_installed_skins_and_falls_back_to_default() {
         let mut s = Settings::default();
-        for id in ["photo-primary", "photo-cozy", "haru-sample"] {
+        for id in [
+            "xiaobai-bichon",
+            "photo-primary",
+            "photo-cozy",
+            "haru-sample",
+        ] {
             s.skin_id = id.into();
             s.sanitize();
             assert_eq!(s.skin_id, id);
@@ -260,7 +270,7 @@ mod tests {
         s.skin_id = "maltese-primary".into();
         s.sanitize();
         assert_eq!(s.skin_id, DEFAULT_SKIN);
-        assert_eq!(s.skin_id, "photo-primary");
+        assert_eq!(s.skin_id, "xiaobai-bichon");
     }
 
     #[test]

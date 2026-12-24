@@ -1,7 +1,7 @@
 import type { GazeCalibration } from './pet-core/gaze';
 import { HARU_GAZE } from './pet-core/gaze';
 
-export type SkinKind = 'live2d' | 'photo-test' | 'photo-puppet';
+export type SkinKind = 'live2d' | 'photo-test' | 'photo-puppet' | 'sprite';
 
 export interface SkinDefinition {
   id: string;
@@ -18,9 +18,11 @@ export interface SkinDefinition {
   imagePath?: string;
   /** Layered 2.5D photo-puppet manifest. */
   puppetManifest?: string;
+  /** Frame-animation skin manifest (authored sprite sheets). */
+  spriteManifest?: string;
 }
 
-export const DEFAULT_SKIN_ID = 'photo-primary';
+export const DEFAULT_SKIN_ID = 'xiaobai-bichon';
 
 /**
  * Single runtime source of truth for available skins.
@@ -31,9 +33,18 @@ export const DEFAULT_SKIN_ID = 'photo-primary';
  */
 export const SKINS: readonly SkinDefinition[] = [
   {
+    id: 'xiaobai-bichon',
+    name: '小白 · 比熊犬（开源动画）',
+    description: 'Apache-2.0 开源动画：待机眨眼、自然步态散步、伸爪回应、悬空晃动、小跳与探头张望。',
+    status: 'installed',
+    kind: 'sprite',
+    tag: '开源逐帧动画',
+    spriteManifest: '/models/xiaobai-bichon/manifest.json'
+  },
+  {
     id: 'photo-primary',
     name: '穿衣站立小狗',
-    description: '2.5D 照片木偶 · 眨眼、眼神跟随、头部轻摆和点击反应；不是 Live2D 导出模型。',
+    description: '2.5D 照片木偶 · 保留眨眼、眼神跟随、呼吸与基础点击反应；不是 Live2D 导出模型。',
     status: 'installed',
     kind: 'photo-puppet',
     tag: '2.5D 可动',

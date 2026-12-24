@@ -1,0 +1,7 @@
+XiaoBai / 小白 — bhunter0921
+Source: https://github.com/bhunter0921/XiaoBai-Public
+License: Apache-2.0
+Animations used: idle, roam, click-left, drag, double-jump, look-around.
+Modification: APNG frames repacked as WebP sprite sheets; delays preserved.
+The full license and upstream NOTICE are in licenses/XiaoBai-Apache-2.0.txt and
+licenses/XiaoBai-NOTICE.txt.

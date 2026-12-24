@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.6-prototype — 2026-12-24
+
+### Changed
+
+- **New default skin: XiaoBai (小白) Bichon**, with upstream-authored frame
+  animations from bhunter0921/XiaoBai-Public (Apache-2.0): idle blink/wag,
+  natural 16-frame walk (mirrored for left), paw/head turn response,
+  double-jump reaction, 48-frame drag dangle and occasional look-around.
+  The six APNGs were repacked as lossless WebP atlases with original frame
+  delays preserved. Source, commit, NOTICE and Apache-2.0 text are included.
+- The previous photo puppet is now a non-default comparison skin and its
+  v0.1.5 side-walk / closed-eye head-pat methods were removed.
+
+### Fixed
+
+- Speech bubbles were fixed at the window top instead of the pet. They are now
+  pinned 10px above the topmost solid pixel of the current alpha mask, with a
+  downward tail, and reposition as the pet jumps/turns/walks (and ride along
+  with native window movement).
+
 ## 0.1.5-prototype — 2026-12-24
 
 ### Added

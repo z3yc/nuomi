@@ -7,8 +7,22 @@ This prototype vendors or embeds the following official Live2D components for de
 | Cubism SDK for Web (framework, shaders, Core) | <https://www.live2d.com/en/sdk/download/web/> | Official `CubismSdkForWeb-5-r.5.zip` downloaded 2026-12-24 | `src/vendor/cubism-framework/LICENSE.md`, `licenses/CubismCore-LICENSE.md`, `licenses/CubismSdkForWeb-5-r.5-LICENSE.md` |
 | Cubism SDK for Web sample structure (Haru loader adapted) | <https://github.com/Live2D/CubismWebSamples> | `b7d5a30d92e545d06fa85fc3732fd7b3ac06be84` | `licenses/CubismWebSamples-LICENSE.md` |
 | Haru sample model | CubismWebSamples `Samples/Resources/Haru` | commit above | Live2D sample data terms below |
+| XiaoBai / 小白 Bichon desktop-pet animations | <https://github.com/bhunter0921/XiaoBai-Public> | commit `491ee5a9e6aa79193f76701a0f8ea7ebd8ac3d0f` (v0.2.0 RC1) | `licenses/XiaoBai-Apache-2.0.txt`, `licenses/XiaoBai-NOTICE.txt` |
 
 Live2D and Cubism are trademarks of Live2D Inc. This project is not endorsed by or affiliated with Live2D Inc.
+
+## XiaoBai (小白) animation artwork
+
+Copyright 2026 bhunter0921 (original author). XiaoBai-Public is licensed under the
+Apache License 2.0. Six APNG animations (`idle`, `roam`, `d02-click-left-v0.1`,
+`d01-drag-v0.1`, `d06-double-jump-v0.1`, `c01-look-around-v0.1`) were converted by
+`scripts/build_xiaobai_sprites.py` into lossless WebP sprite sheets with their
+per-frame delays preserved. The upstream artwork itself was not redrawn; the
+frames were repacked into grids for use inside Nuomi Pet's Canvas 2D renderer.
+Upstream source and author: <https://github.com/bhunter0921/XiaoBai-Public>.
+The full Apache-2.0 text and upstream NOTICE are reproduced under `licenses/`.
+XiaoBai is frame-animated artwork, not a Live2D model, and this project is not
+presented as an official XiaoBai product.
 
 ## Sample data notice
 

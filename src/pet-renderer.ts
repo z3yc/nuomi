@@ -25,5 +25,7 @@ export interface PetRenderer {
   startWalk?(direction: number, durationMs: number): boolean;
   stopWalk?(): void;
   isWalking?(): boolean;
+  /** Sprite skins play their authored dangle animation while being dragged. */
+  setDragging?(dragging: boolean): void;
   getDebugState?(): Record<string, unknown>;
 }

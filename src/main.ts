@@ -4,6 +4,7 @@ import { listen } from '@tauri-apps/api/event';
 import { PetStage } from './live2d/petstage';
 import { PhotoStage } from './photo-stage';
 import { PhotoPuppetStage } from './photo-puppet-stage';
+import { XiaoBaiStage } from './xiaobai-stage';
 import { chooseBubble, type BubbleKind } from './pet-core/bubble';
 import { computeGaze, type GazeTarget } from './pet-core/gaze';
 import type { CursorEvent, PetSettings } from './pet-settings';
@@ -39,6 +40,7 @@ let lastGaze: GazeTarget = { x: 0, y: 0 };
 let lastFrame: PetFrame = { fps: 0, deltaSeconds: 0 };
 let maskSolidCells = 0;
 let fatal = false;
+let speechAnchor: { x: number; y: number } | null = null;
 
 const maskCanvas = document.createElement('canvas');
 maskCanvas.width = MASK_WIDTH;
@@ -52,9 +54,32 @@ function showBubble(text: string, durationMs = 2000): void {
   window.clearTimeout(bubbleTimer);
   bubble.textContent = text;
   bubble.classList.add('visible');
+  positionBubble();
   bubbleTimer = window.setTimeout(() => {
     bubble.classList.remove('visible');
   }, durationMs);
+}
+
+/**
+ * Keep the bubble pinned just above the topmost solid pixel of the rendered
+ * pet. The anchor comes from the same downsampled alpha mask that drives
+ * click-through, so it works for the photo puppet (front/head/side-view walk)
+ * and the Live2D skins alike. The bubble lives in the pet window, so native
+ * window movement carries it along; only the in-canvas pose needs this update.
+ */
+function positionBubble(): void {
+  if (!bubble.classList.contains('visible') || !speechAnchor) return;
+  const width = bubble.offsetWidth || 150;
+  const height = bubble.offsetHeight || 34;
+  const gap = 10;
+  const left = Math.min(
+    Math.max(width / 2 + 4, speechAnchor.x),
+    Math.max(width / 2 + 4, window.innerWidth - width / 2 - 4)
+  );
+  // `top` is the bubble's bottom edge because CSS translates it upward by 100%.
+  const top = Math.max(height + 4, speechAnchor.y - gap);
+  bubble.style.left = `${left}px`;
+  bubble.style.top = `${top}px`;
 }
 
 function updateHud(): void {
@@ -102,6 +127,37 @@ function publishMask(canvas: HTMLCanvasElement): void {
     }
     maskSolidCells = solid;
     maskLastError = '';
+    let topRow = MASK_HEIGHT;
+    for (let y = 0; y < MASK_HEIGHT && topRow === MASK_HEIGHT; y += 1) {
+      for (let x = 0; x < MASK_WIDTH; x += 1) {
+        if (mask[y * MASK_WIDTH + x] >= 16) {
+          topRow = y;
+          break;
+        }
+      }
+    }
+    if (topRow < MASK_HEIGHT) {
+      let sumX = 0;
+      let count = 0;
+      const endRow = Math.min(MASK_HEIGHT, topRow + 2);
+      for (let y = topRow; y < endRow; y += 1) {
+        for (let x = 0; x < MASK_WIDTH; x += 1) {
+          if (mask[y * MASK_WIDTH + x] >= 16) {
+            sumX += x + 0.5;
+            count += 1;
+          }
+        }
+      }
+      if (count > 0) {
+        speechAnchor = {
+          x: (sumX / count / MASK_WIDTH) * window.innerWidth,
+          y: (topRow / MASK_HEIGHT) * window.innerHeight
+        };
+      }
+    } else {
+      speechAnchor = null;
+    }
+    positionBubble();
     void invoke('update_hit_mask', {
       width: MASK_WIDTH,
       height: MASK_HEIGHT,
@@ -211,6 +267,7 @@ function registerInteractions(): void {
     const distance = Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY);
     if (!pointer.dragging && distance >= DRAG_THRESHOLD_PX) {
       pointer.dragging = true;
+      stage?.setDragging?.(true);
       showBubble(chooseBubble('drag'), 1800);
       enqueueDrag('begin_drag');
       enqueueDrag('drag_to_cursor');
@@ -224,6 +281,7 @@ function registerInteractions(): void {
     if (!pointer || pointer.id !== event.pointerId) return;
     pointerState = null;
     if (pointer.dragging) {
+      stage?.setDragging?.(false);
       enqueueDrag('end_drag');
       showBubble(chooseBubble('drop'), 1900);
       return;
@@ -236,6 +294,7 @@ function registerInteractions(): void {
 
   window.addEventListener('pointercancel', event => {
     if (pointerState?.dragging && pointerState.id === event.pointerId) {
+      stage?.setDragging?.(false);
       enqueueDrag('end_drag');
     }
     pointerState = null;
@@ -275,7 +334,12 @@ async function boot(): Promise<void> {
     const initialSettings = await invoke<PetSettings>('get_settings');
     applySettings(initialSettings);
     const skin = getInstalledSkin(initialSettings.skinId);
-    if (skin.kind === 'photo-puppet') {
+    if (skin.kind === 'sprite') {
+      if (!skin.spriteManifest) throw new Error(`动画皮肤 ${skin.id} 缺少 sprite 清单。`);
+      const spriteStage = new XiaoBaiStage();
+      await spriteStage.initialize(stageHost, skin.spriteManifest);
+      stage = spriteStage;
+    } else if (skin.kind === 'photo-puppet') {
       if (!skin.puppetManifest) throw new Error(`2.5D 皮肤 ${skin.id} 缺少 puppet 清单。`);
       const puppetStage = new PhotoPuppetStage();
       await puppetStage.initialize(stageHost, skin.puppetManifest);
@@ -309,12 +373,13 @@ async function boot(): Promise<void> {
         publishMask(canvas);
       }
       if (settings?.debug && !fatal && now - hudLastUpdate > 220) updateHud();
+      if (bubble.classList.contains('visible')) positionBubble();
     });
     loadingPill.classList.add('hidden');
     debugHud.classList.toggle('visible', initialSettings.debug);
     await invoke('report_stage_status', {
       status: 'ready',
-      message: `skin=${skin.id}; kind=${skin.kind}; asset=${skin.imagePath ?? `${skin.modelDir}${skin.modelJson}`}`
+      message: `skin=${skin.id}; kind=${skin.kind}; asset=${skin.spriteManifest ?? skin.puppetManifest ?? skin.imagePath ?? `${skin.modelDir}${skin.modelJson}`}`
     });
 
     (window as any).__NUOMI_PET__ = {
@@ -341,6 +406,7 @@ async function boot(): Promise<void> {
       startWalk: (direction: number, durationMs = 5200) =>
         stage?.startWalk?.(direction, durationMs) ?? false,
       stopWalk: () => stage?.stopWalk?.(),
+      setDragging: (dragging: boolean) => stage?.setDragging?.(dragging),
       debugSetScale: (scale: number) => stage?.setScale(scale)
     };
   } catch (error) {
