@@ -10,3 +10,6 @@ Thumbs.db
 
 # Local release binaries (attach to a tagged release, not source history)
 artifacts/
+
+# Intermediate crops / matting previews; rebuild with scripts/build_photo_cutouts.py.
+references/work/

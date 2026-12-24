@@ -2,9 +2,11 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
 import { PetStage, type StageFrame } from './live2d/petstage';
+import { PhotoStage } from './photo-stage';
 import { chooseBubble, type BubbleKind } from './pet-core/bubble';
 import { computeGaze, type GazeTarget } from './pet-core/gaze';
 import type { CursorEvent, PetSettings } from './pet-settings';
+import type { PetRenderer } from './pet-renderer';
 import { getInstalledSkin } from './skins';
 
 const MASK_WIDTH = 64;
@@ -25,7 +27,7 @@ const loadingPill = byId<HTMLDivElement>('loading-pill');
 const fatalPanel = byId<HTMLElement>('fatal');
 const fatalMessage = byId<HTMLParagraphElement>('fatal-message');
 
-let stage: PetStage | null = null;
+let stage: PetRenderer | null = null;
 let settings: PetSettings | null = null;
 let bubbleTimer: number | undefined;
 let hudLastUpdate = 0;
@@ -59,7 +61,7 @@ function updateHud(): void {
   const cursor = lastCursor;
   const fps = lastFrame.fps;
   const hud = [
-    '糯米桌宠 · 技术样机 · Haru 官方样例',
+    `糯米桌宠 · 技术样机 · ${getInstalledSkin(settings.skinId).name}`,
     `FPS ${fps} · 更新 ${(lastFrame.deltaSeconds * 1000).toFixed(0)}ms · 蒙版 ${maskSolidCells}/${MASK_WIDTH * MASK_HEIGHT}`,
     cursor
       ? `光标 u=${cursor.u.toFixed(3)} v=${cursor.v.toFixed(3)} · rel ${cursor.relX},${cursor.relY}/${cursor.windowWidth}×${cursor.windowHeight}`
@@ -72,10 +74,16 @@ function updateHud(): void {
 }
 
 function applySettings(next: PetSettings): void {
+  const skinChanged = settings !== null && settings.skinId !== next.skinId;
   settings = next;
   debugHud.classList.toggle('visible', next.debug && !fatal);
   stage?.setScale(next.scale);
   if (next.debug) updateHud();
+  if (skinChanged) {
+    // Each skin has its own renderer/assets. Reloading the webview is the
+    // cleanest way to dispose Cubism or the photo canvas and boot the new skin.
+    window.location.reload();
+  }
 }
 
 function publishMask(canvas: HTMLCanvasElement): void {
@@ -221,13 +229,19 @@ async function boot(): Promise<void> {
     const initialSettings = await invoke<PetSettings>('get_settings');
     applySettings(initialSettings);
     const skin = getInstalledSkin(initialSettings.skinId);
-    if (skin.status !== 'installed' || !skin.modelDir || !skin.modelJson) {
-      throw new Error(`皮肤 ${skin.id} 缺少已安装的模型文件。`);
+    if (skin.kind === 'photo-test') {
+      if (!skin.imagePath) throw new Error(`照片测试皮肤 ${skin.id} 缺少图片路径。`);
+      const photoStage = new PhotoStage();
+      await photoStage.initialize(stageHost, skin.imagePath);
+      stage = photoStage;
+    } else {
+      if (!skin.modelDir || !skin.modelJson) {
+        throw new Error(`Live2D 皮肤 ${skin.id} 缺少模型文件。`);
+      }
+      const petStage = new PetStage();
+      await petStage.initialize(stageHost, skin.modelDir, skin.modelJson);
+      stage = petStage;
     }
-
-    const petStage = new PetStage();
-    await petStage.initialize(stageHost, skin.modelDir, skin.modelJson);
-    stage = petStage;
     stage.setScale(initialSettings.scale);
     stage.setGaze(lastGaze.x, lastGaze.y);
     stage.setAfterRender(frame => {
@@ -244,7 +258,7 @@ async function boot(): Promise<void> {
     debugHud.classList.toggle('visible', initialSettings.debug);
     await invoke('report_stage_status', {
       status: 'ready',
-      message: `skin=${skin.id}; model=${skin.modelDir}${skin.modelJson}`
+      message: `skin=${skin.id}; kind=${skin.kind}; asset=${skin.imagePath ?? `${skin.modelDir}${skin.modelJson}`}`
     });
 
     (window as any).__NUOMI_PET__ = {
@@ -254,6 +268,8 @@ async function boot(): Promise<void> {
         fps: lastFrame.fps,
         scale: settings?.scale,
         debug: settings?.debug,
+        skinId: settings?.skinId,
+        skinKind: getInstalledSkin(settings?.skinId).kind,
         maskSolidCells,
         maskLastError,
         cursor: lastCursor,

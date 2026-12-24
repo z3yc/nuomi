@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.1.1-prototype — 2026-12-24
+
+### Fixed
+
+- Moving the cursor over the opaque part of the pet made the character disappear.
+  Root cause: the overlay cleared `WS_EX_TRANSPARENT` on WebView2 child windows
+  when turning interaction back on; WebView2's transparent composition needs
+  that child-window bit. Now only the layered top-level window toggles
+  `WS_EX_LAYERED | WS_EX_TRANSPARENT`; WebView2 children keep their style.
+  Reproduced with a window capture (black after hover) and verified after the
+  fix (rendered again, including with the new photo skin).
+
+### Added
+
+- Two photo-test skins built directly from the user's two JPG reference sheets:
+  primary standing dog (first sheet) and backup lying dog (second sheet).
+  Each is an alpha-cutout static renderer with a subtle breathe/bob; it does
+  not claim Live2D gaze, blink or expression features.
+- Settings can switch between the two photo-test skins and the Haru Live2D sample;
+  switching reloads the pet with the selected renderer.
+- Source references are preserved under `references/source/`; the cutout-building
+  script is `scripts/build_photo_cutouts.py`.
+- Default skin for fresh configuration is now the primary photo-test dog.
+
 ## 0.1.0-prototype — 2026-12-24
 
 ### Added
@@ -25,4 +49,3 @@
 - Physical mouse interaction was simulated through a debug-only cursor seam; CUA
   access to capture the pet window timed out, so no whole-desktop screenshot was taken.
 - Full-screen app avoidance, auto-update and installer code signing are not implemented.
-

@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type { PetSettings } from './pet-settings';
-import { SKINS } from './skins';
+import { DEFAULT_SKIN_ID, SKINS } from './skins';
 
 const byId = <T extends HTMLElement>(id: string): T => {
   const element = document.getElementById(id);
@@ -32,7 +32,7 @@ function renderSkins(skinId: string): void {
   skinsHost.replaceChildren();
   selectedSkin = SKINS.some(skin => skin.id === skinId && skin.status === 'installed')
     ? skinId
-    : 'haru-sample';
+    : DEFAULT_SKIN_ID;
   for (const skin of SKINS) {
     const installed = skin.status === 'installed';
     const label = document.createElement('label');
@@ -53,7 +53,7 @@ function renderSkins(skinId: string): void {
     title.textContent = skin.name;
     const tag = document.createElement('span');
     tag.className = 'tag';
-    tag.textContent = installed ? '已安装' : '模型未安装';
+    tag.textContent = skin.tag;
     title.appendChild(tag);
     const description = document.createElement('small');
     description.textContent = skin.description;

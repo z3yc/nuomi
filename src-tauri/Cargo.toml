@@ -1,6 +1,6 @@
 [package]
 name = "nuomi-pet"
-version = "0.1.0"
+version = "0.1.1"
 description = "Nuomi - a local-first Live2D desktop pet prototype"
 authors = ["Nuomi Pet contributors"]
 edition = "2021"
@@ -21,4 +21,3 @@ windows-sys = { version = "0.61", features = [
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_Graphics_Gdi"
 ] }
-

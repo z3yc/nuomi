@@ -76,18 +76,26 @@ fn to_sys_hwnd(window: &WebviewWindow) -> Result<HWND, String> {
         .map_err(|error| format!("无法获取宠物窗口句柄：{error}"))
 }
 
-unsafe fn set_child_transparent_style(hwnd: HWND, ignore: bool) {
+/// WebView2's transparent composition needs WS_EX_TRANSPARENT on its child
+/// HWNDs. Clearing it (even when the top-level window stops being click-through)
+/// makes the whole WebView surface stop rendering. Only ever set this bit on
+/// children; actual pass-through is controlled on the top-level window.
+unsafe fn ensure_child_transparent_style(hwnd: HWND) {
     let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
     let flag = WS_EX_TRANSPARENT as isize;
-    let updated = if ignore { style | flag } else { style & !flag };
+    let updated = style | flag;
     if updated != style {
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, updated);
     }
 }
 
-unsafe extern "system" fn set_child_transparent(hwnd: HWND, lparam: LPARAM) -> i32 {
-    set_child_transparent_style(hwnd, lparam != 0);
+unsafe extern "system" fn set_child_transparent(hwnd: HWND, _lparam: LPARAM) -> i32 {
+    ensure_child_transparent_style(hwnd);
     1
+}
+
+unsafe fn ensure_webview_children_transparent(hwnd: HWND) {
+    EnumChildWindows(hwnd, Some(set_child_transparent), 0);
 }
 
 unsafe fn set_top_level_click_through(hwnd: HWND, ignore: bool) {
@@ -105,11 +113,10 @@ unsafe fn set_top_level_click_through(hwnd: HWND, ignore: bool) {
 
 /// Tauri/tao would normally toggle WS_EX_TRANSPARENT | WS_EX_LAYERED, but
 /// calling its helper re-applies cached flags and drops our NOACTIVATE /
-/// TOOLWINDOW bits. Manage the hit-test styles ourselves and mirror the
-/// transparent bit on WebView2 child HWNDs, which have separate hit testing.
+/// TOOLWINDOW bits. Toggle only the layered top-level window; WebView2 children
+/// retain their transparent style so the compositor keeps drawing them.
 unsafe fn apply_click_through(hwnd: HWND, ignore: bool) {
     set_top_level_click_through(hwnd, ignore);
-    EnumChildWindows(hwnd, Some(set_child_transparent), ignore as isize);
 }
 
 fn install_overlay_styles(hwnd: HWND) {
@@ -302,6 +309,7 @@ pub fn init_overlay(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let hwnd = to_sys_hwnd(window)?;
     install_overlay_styles(hwnd);
+    unsafe { ensure_webview_children_transparent(hwnd) };
     unsafe { apply_click_through(hwnd, true) };
     app.state::<OverlayState>()
         .applied_ignore
@@ -395,11 +403,17 @@ fn spawn_cursor_loop(app: AppHandle, window: WebviewWindow) {
             let applied_ignore = state.applied_ignore.load(Ordering::SeqCst);
             if desired_ignore != applied_ignore {
                 unsafe { apply_click_through(hwnd, desired_ignore) };
+                if desired_ignore {
+                    unsafe { ensure_webview_children_transparent(hwnd) };
+                }
                 state.applied_ignore.store(desired_ignore, Ordering::SeqCst);
                 last_enforce = Instant::now();
             } else if desired_ignore && last_enforce.elapsed() >= Duration::from_secs(1) {
                 // WebView2 can create child HWNDs after our initial pass.
-                unsafe { apply_click_through(hwnd, true) };
+                unsafe {
+                    apply_click_through(hwnd, true);
+                    ensure_webview_children_transparent(hwnd);
+                }
                 last_enforce = Instant::now();
             }
         }

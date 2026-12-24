@@ -1,48 +1,84 @@
 import type { GazeCalibration } from './pet-core/gaze';
 import { HARU_GAZE } from './pet-core/gaze';
 
+export type SkinKind = 'live2d' | 'photo-test';
+
 export interface SkinDefinition {
   id: string;
   name: string;
   description: string;
   status: 'installed' | 'not-installed';
+  kind: SkinKind;
+  tag: string;
+  /** Live2D skins */
   modelDir?: string;
   modelJson?: string;
   gaze?: GazeCalibration;
+  /** Static photo-test skins; image is a transparent 760x1080 canvas. */
+  imagePath?: string;
 }
 
+export const DEFAULT_SKIN_ID = 'photo-primary';
+
 /**
- * The single runtime source of truth for available pets. The two Maltese skins
- * are deliberately disabled until layered artwork and Cubism rigs exist.
+ * Single runtime source of truth for available skins.
+ *
+ * The two photo-test entries use the user's JPG references directly as an
+ * engineering stopgap; they do not do Live2D gaze/blink/breath. The rigged
+ * Maltese entries stay disabled until layered artwork and `.moc3` rigs exist.
  */
 export const SKINS: readonly SkinDefinition[] = [
   {
+    id: 'photo-primary',
+    name: '穿衣站立小狗',
+    description: '照片测试 · 用第一张正面照直接抠图，验证透明窗口和鼠标交互；不是 Live2D。',
+    status: 'installed',
+    kind: 'photo-test',
+    tag: '照片测试',
+    imagePath: '/models/photo-primary/dog.png'
+  },
+  {
+    id: 'photo-cozy',
+    name: '趴卧小狗',
+    description: '备用皮肤 · 用第二张正面照直接抠图，可切换对比；不是 Live2D。',
+    status: 'installed',
+    kind: 'photo-test',
+    tag: '照片测试',
+    imagePath: '/models/photo-cozy/dog.png'
+  },
+  {
     id: 'haru-sample',
     name: 'Haru（官方示例）',
-    description: '开发验证用占位角色，不是最终桌宠。',
+    description: '用于验证呼吸、眨眼、视线跟随、物理和表情的 Live2D 样例。',
     status: 'installed',
+    kind: 'live2d',
+    tag: '官方示例',
     modelDir: '/models/Haru/',
     modelJson: 'Haru.model3.json',
     gaze: HARU_GAZE
   },
   {
     id: 'maltese-primary',
-    name: '穿衣站立的白色小狗',
-    description: '正式主形态 · 以第一张三视图为设计参考。',
-    status: 'not-installed'
+    name: '穿衣小狗的正式绑定',
+    description: '正式主形态 · 等待分层 PSD、Cubism 绑定与 .moc3；当前先使用上方照片测试版。',
+    status: 'not-installed',
+    kind: 'live2d',
+    tag: '模型未安装'
   },
   {
     id: 'maltese-cozy',
-    name: '趴卧的白色小狗',
-    description: '备用皮肤 · 以第二张三视图为设计参考，独立模型。',
-    status: 'not-installed'
+    name: '趴卧小狗的正式绑定',
+    description: '独立备用皮肤 · 等待分层 PSD、Cubism 绑定与 .moc3；当前先使用上方照片测试版。',
+    status: 'not-installed',
+    kind: 'live2d',
+    tag: '模型未安装'
   }
 ];
 
 export function getInstalledSkin(id: string | undefined): SkinDefinition {
   return (
     SKINS.find(skin => skin.id === id && skin.status === 'installed') ??
-    SKINS.find(skin => skin.status === 'installed')!
+    SKINS.find(skin => skin.id === DEFAULT_SKIN_ID)!
   );
 }
 
