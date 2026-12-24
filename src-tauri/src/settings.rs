@@ -3,11 +3,15 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
 
 pub const SUPPORTED_SKINS: [&str; 1] = ["haru-sample"];
 pub const DEFAULT_SKIN: &str = "haru-sample";
 pub const MIN_SCALE: f64 = 0.6;
-pub const MAX_SCALE: f64 = 1.4;
+/// At 100% the sample fills the window height; the pet window is fixed-size
+/// in this prototype, so allowing larger values would clip the head/feet.
+pub const MAX_SCALE: f64 = 1.0;
 
 fn default_scale() -> f64 {
     1.0
@@ -81,10 +85,6 @@ impl SettingsStore {
         }
     }
 
-    pub fn path(&self) -> &Path {
-        &self.path
-    }
-
     pub fn get(&self) -> Settings {
         self.current.lock().expect("settings mutex poisoned").clone()
     }
@@ -119,12 +119,26 @@ fn write_settings_file(path: &Path, settings: &Settings) -> io::Result<()> {
     let temp = path.with_extension("json.tmp");
     let bytes = serde_json::to_vec_pretty(settings)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-    fs::write(&temp, bytes)?;
-    if let Err(error) = fs::rename(&temp, path) {
-        let _ = fs::remove_file(&temp);
-        return Err(error);
+    fs::write(&temp, &bytes)?;
+    let mut last_error = None;
+    for attempt in 0..5 {
+        match fs::rename(&temp, path) {
+            Ok(()) => return Ok(()),
+            Err(error) => {
+                last_error = Some(error);
+                // Windows can briefly deny a replace while a scanner or another
+                // reader has the small JSON open. Retry, then fall back to an
+                // in-place write rather than losing the user's settings.
+                thread::sleep(Duration::from_millis(20 * (attempt + 1)));
+            }
+        }
     }
-    Ok(())
+    if let Ok(()) = fs::write(path, &bytes) {
+        let _ = fs::remove_file(&temp);
+        return Ok(());
+    }
+    let _ = fs::remove_file(&temp);
+    Err(last_error.unwrap_or_else(|| io::Error::other("无法写入设置文件")))
 }
 
 #[cfg(test)]
@@ -217,5 +231,15 @@ mod tests {
         s.sanitize();
         assert_eq!(s.scale, 1.0);
     }
-}
 
+    #[test]
+    fn scale_is_clamped_to_both_bounds() {
+        let mut s = Settings::default();
+        s.scale = 0.1;
+        s.sanitize();
+        assert_eq!(s.scale, MIN_SCALE);
+        s.scale = 1.3;
+        s.sanitize();
+        assert_eq!(s.scale, MAX_SCALE);
+    }
+}

@@ -8,7 +8,7 @@ export default defineConfig({
   clearScreen: false,
   server: {
     host: '127.0.0.1',
-    port: 1420,
+    port: 17810,
     strictPort: true,
     watch: {
       ignored: ['**/src-tauri/**', '**/docs/**']
@@ -23,7 +23,13 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     emptyOutDir: true,
-    sourcemap: true
+    sourcemap: true,
+    rollupOptions: {
+      input: {
+        main: path.resolve(rootDir, 'index.html'),
+        settings: path.resolve(rootDir, 'settings.html')
+      }
+    }
   },
   test: {
     include: ['src/**/*.test.ts']

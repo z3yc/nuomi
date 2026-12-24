@@ -96,6 +96,12 @@ form.addEventListener('submit', async event => {
     setStatus('已保存');
   } catch (error) {
     setStatus(error instanceof Error ? error.message : String(error), true);
+    try {
+      // Reflect what was actually persisted, not just the failed form intent.
+      fillForm(await invoke<PetSettings>('get_settings'));
+    } catch {
+      // Keep the original error visible if the backend is unavailable.
+    }
   } finally {
     saveButton.disabled = false;
   }
@@ -117,4 +123,3 @@ resetButton.addEventListener('click', async () => {
     setStatus(error instanceof Error ? error.message : String(error), true);
   }
 })();
-

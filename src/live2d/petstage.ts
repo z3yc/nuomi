@@ -15,6 +15,8 @@ export interface StageFrame {
 }
 
 export class PetStage {
+  /** The pet is a small always-on overlay; 60 fps is smooth and saves GPU. */
+  private static readonly FRAME_INTERVAL_MS = 1000 / 60;
   private _subdelegate: LAppSubdelegate | null = null;
   private _running = false;
   private _raf = 0;
@@ -22,6 +24,7 @@ export class PetStage {
   private _fps = 0;
   private _gazeX = 0;
   private _gazeY = 0;
+  private _lastRender = 0;
   private _onAfterRender: ((frame: StageFrame) => void) | null = null;
 
   public async initialize(
@@ -59,6 +62,7 @@ export class PetStage {
 
     LAppPal.updateTime();
     this._lastFrame = performance.now();
+    this._lastRender = this._lastFrame;
     this._running = true;
     this._raf = requestAnimationFrame(this.frame);
   }
@@ -104,6 +108,10 @@ export class PetStage {
 
   private frame = (now: number): void => {
     if (!this._running || !this._subdelegate) return;
+    this._raf = requestAnimationFrame(this.frame);
+    const sinceRender = now - this._lastRender;
+    if (sinceRender < PetStage.FRAME_INTERVAL_MS - 1.0) return;
+    this._lastRender = now;
     const elapsed = Math.max(0, (now - this._lastFrame) / 1000);
     this._lastFrame = now;
     this._fps = elapsed > 0 ? Math.round((this._fps * 4 + 1 / elapsed) / 5) : this._fps;
@@ -111,7 +119,6 @@ export class PetStage {
     this._subdelegate.getLive2DManager().setLook(this._gazeX, this._gazeY);
     this._subdelegate.update();
     this._onAfterRender?.({ fps: this._fps, deltaSeconds: elapsed });
-    this._raf = requestAnimationFrame(this.frame);
   };
 
   public dispose(): void {
@@ -122,4 +129,3 @@ export class PetStage {
     CubismFramework.dispose();
   }
 }
-

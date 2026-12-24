@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
+    "dev": "vite --host 127.0.0.1 --port 17810 --strictPort",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host 127.0.0.1 --port 1420",
+    "preview": "vite preview --host 127.0.0.1 --port 17810",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri"
@@ -23,4 +23,3 @@
   },
   "packageManager": "pnpm@11.22.0"
 }
-

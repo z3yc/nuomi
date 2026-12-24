@@ -201,10 +201,15 @@ input[type="range"] {
 }
 
 .actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 10px 0 8px;
+  background: linear-gradient(180deg, rgba(250, 241, 230, 0) 0%, rgba(250, 241, 230, 0.97) 28%, rgba(250, 241, 230, 1) 100%);
 }
 
 .actions-right {
@@ -267,4 +272,3 @@ footer {
 footer p {
   margin: 0 0 4px;
 }
-

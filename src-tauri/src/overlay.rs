@@ -1,0 +1,526 @@
+//! Win32 transparent-window overlay: global cursor tracking, alpha hit testing,
+//! click-through and drag. Geometry helpers live in `overlay_logic`.
+
+use crate::overlay_logic::{
+    intersects_virtual_desktop, place_window, sample_mask, WindowPoint, WindowSize, WorkArea,
+};
+use crate::settings::SettingsStore;
+use serde::Serialize;
+use std::ptr;
+use std::sync::atomic::Ordering;
+use std::sync::Mutex;
+use std::thread;
+use std::time::{Duration, Instant};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Position, WebviewWindow};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
+use windows_sys::Win32::Graphics::Gdi::{
+    ClientToScreen, GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY,
+};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    EnumChildWindows, GetClientRect, GetCursorPos, GetSystemMetrics, HWND_NOTOPMOST, HWND_TOPMOST,
+    GetWindowLongPtrW, IsWindow, IsWindowVisible, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE,
+    SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WS_EX_LAYERED,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+};
+
+const MASK_ALPHA_THRESHOLD: u8 = 16;
+const CURSOR_POLL_MS: u64 = 33;
+const PLACEMENT_MARGIN: i32 = 24;
+
+#[derive(Default)]
+struct Mask {
+    width: u32,
+    height: u32,
+    data: Vec<u8>,
+}
+
+#[derive(Clone, Copy)]
+struct DragAnchor {
+    cursor_x: i32,
+    cursor_y: i32,
+    window_x: i32,
+    window_y: i32,
+}
+
+#[derive(Default)]
+pub struct OverlayState {
+    mask: Mutex<Mask>,
+    dragging: std::sync::atomic::AtomicBool,
+    applied_ignore: std::sync::atomic::AtomicBool,
+    drag_anchor: Mutex<Option<DragAnchor>>,
+    /// Test seam used only in debug builds by `debug_set_cursor_override`.
+    /// Release builds ignore this field and always read the real cursor.
+    debug_cursor: Mutex<Option<(i32, i32)>>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CursorEvent {
+    pub u: f64,
+    pub v: f64,
+    pub rel_x: i32,
+    pub rel_y: i32,
+    pub cursor_x: i32,
+    pub cursor_y: i32,
+    pub window_width: u32,
+    pub window_height: u32,
+}
+
+fn to_sys_hwnd(window: &WebviewWindow) -> Result<HWND, String> {
+    window
+        .hwnd()
+        .map(|handle| handle.0 as isize as HWND)
+        .map_err(|error| format!("无法获取宠物窗口句柄：{error}"))
+}
+
+unsafe fn set_child_transparent_style(hwnd: HWND, ignore: bool) {
+    let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+    let flag = WS_EX_TRANSPARENT as isize;
+    let updated = if ignore { style | flag } else { style & !flag };
+    if updated != style {
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, updated);
+    }
+}
+
+unsafe extern "system" fn set_child_transparent(hwnd: HWND, lparam: LPARAM) -> i32 {
+    set_child_transparent_style(hwnd, lparam != 0);
+    1
+}
+
+unsafe fn set_top_level_click_through(hwnd: HWND, ignore: bool) {
+    let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+    let flags = (WS_EX_TRANSPARENT | WS_EX_LAYERED) as isize;
+    let updated = if ignore { style | flags } else { style & !flags };
+    if updated != style {
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, updated);
+    }
+}
+
+/// Tauri/tao would normally toggle WS_EX_TRANSPARENT | WS_EX_LAYERED, but
+/// calling its helper re-applies cached flags and drops our NOACTIVATE /
+/// TOOLWINDOW bits. Manage the hit-test styles ourselves and mirror the
+/// transparent bit on WebView2 child HWNDs, which have separate hit testing.
+unsafe fn apply_click_through(hwnd: HWND, ignore: bool) {
+    set_top_level_click_through(hwnd, ignore);
+    EnumChildWindows(hwnd, Some(set_child_transparent), ignore as isize);
+}
+
+fn install_overlay_styles(hwnd: HWND) {
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        let additions = (WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW) as isize;
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style | additions);
+        // Make the new extended styles effective without activating the window.
+        SetWindowPos(
+            hwnd,
+            ptr::null_mut(),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+        );
+    }
+}
+
+/// Changes Z-order without going through Tauri's cached window flags, which
+/// would drop the NOACTIVATE / TOOLWINDOW bits installed above.
+pub fn set_topmost(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
+    let hwnd = to_sys_hwnd(window)?;
+    let after = if enabled { HWND_TOPMOST } else { HWND_NOTOPMOST };
+    let ok = unsafe {
+        SetWindowPos(
+            hwnd,
+            after,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        )
+    };
+    if ok == 0 {
+        Err("更新窗口置顶状态失败".into())
+    } else {
+        Ok(())
+    }
+}
+
+/// Re-applies the non-interactive tool-window bits after Tauri changed
+/// visibility or other window flags.
+pub fn ensure_overlay_styles(window: &WebviewWindow) -> Result<(), String> {
+    let hwnd = to_sys_hwnd(window)?;
+    install_overlay_styles(hwnd);
+    Ok(())
+}
+
+unsafe fn cursor_position() -> Option<POINT> {
+    let mut point = POINT { x: 0, y: 0 };
+    (GetCursorPos(&mut point) != 0).then_some(point)
+}
+
+fn effective_cursor(state: &OverlayState) -> Option<POINT> {
+    #[cfg(debug_assertions)]
+    if let Some((x, y)) = *state.debug_cursor.lock().ok()? {
+        return Some(POINT { x, y });
+    }
+    #[cfg(not(debug_assertions))]
+    let _ = state;
+    unsafe { cursor_position() }
+}
+
+fn has_debug_cursor(state: &OverlayState) -> bool {
+    #[cfg(debug_assertions)]
+    {
+        return state
+            .debug_cursor
+            .lock()
+            .map(|cursor| cursor.is_some())
+            .unwrap_or(false);
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        let _ = state;
+        false
+    }
+}
+
+struct ClientGeometry {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+unsafe fn client_geometry(hwnd: HWND) -> Option<ClientGeometry> {
+    let mut rect = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+    if GetClientRect(hwnd, &mut rect) == 0 {
+        return None;
+    }
+    let width = (rect.right - rect.left).max(0) as u32;
+    let height = (rect.bottom - rect.top).max(0) as u32;
+    if width == 0 || height == 0 {
+        return None;
+    }
+    let mut origin = POINT { x: 0, y: 0 };
+    if ClientToScreen(hwnd, &mut origin) == 0 {
+        return None;
+    }
+    Some(ClientGeometry { x: origin.x, y: origin.y, width, height })
+}
+
+fn work_area_from_monitor(monitor: isize) -> Option<WorkArea> {
+    if monitor == 0 {
+        return None;
+    }
+    unsafe {
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(monitor as _, &mut info) == 0 {
+            return None;
+        }
+        Some(WorkArea {
+            left: info.rcWork.left,
+            top: info.rcWork.top,
+            right: info.rcWork.right,
+            bottom: info.rcWork.bottom,
+        })
+    }
+}
+
+fn primary_work_area() -> Option<WorkArea> {
+    let monitor = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
+    work_area_from_monitor(monitor as isize)
+}
+
+fn virtual_desktop() -> (i32, i32, i32, i32) {
+    unsafe {
+        (
+            GetSystemMetrics(SM_XVIRTUALSCREEN),
+            GetSystemMetrics(SM_YVIRTUALSCREEN),
+            GetSystemMetrics(SM_CXVIRTUALSCREEN),
+            GetSystemMetrics(SM_CYVIRTUALSCREEN),
+        )
+    }
+}
+
+fn window_size(window: &WebviewWindow) -> Result<WindowSize, String> {
+    let size = window
+        .outer_size()
+        .map_err(|error| format!("无法读取窗口尺寸：{error}"))?;
+    Ok(WindowSize { width: size.width as i32, height: size.height as i32 })
+}
+
+fn initial_point(window: &WebviewWindow, store: &SettingsStore) -> Result<WindowPoint, String> {
+    let size = window_size(window)?;
+    let saved = store.get();
+    let (vx, vy, vw, vh) = virtual_desktop();
+    if let (Some(x), Some(y)) = (saved.window_x, saved.window_y) {
+        let point = WindowPoint { x, y };
+        if intersects_virtual_desktop(point, size, vx, vy, vx + vw, vy + vh) {
+            return Ok(point);
+        }
+    }
+    let work = primary_work_area().unwrap_or(WorkArea {
+        left: 0,
+        top: 0,
+        right: vx + vw,
+        bottom: vy + vh,
+    });
+    Ok(place_window(work, size, PLACEMENT_MARGIN))
+}
+
+/// Applies initial window styles, restores position, and starts cursor polling.
+pub fn init_overlay(
+    app: &AppHandle,
+    window: &WebviewWindow,
+    store: &SettingsStore,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let hwnd = to_sys_hwnd(window)?;
+    install_overlay_styles(hwnd);
+    unsafe { apply_click_through(hwnd, true) };
+    app.state::<OverlayState>().applied_ignore.store(true, Ordering::SeqCst);
+    set_topmost(window, store.get().always_on_top)?;
+    let point = initial_point(window, store)?;
+    window.set_position(Position::Physical(PhysicalPosition::new(point.x, point.y)))?;
+    let _ = store.update_position(point.x, point.y);
+    spawn_cursor_loop(app.clone(), window.clone());
+    Ok(())
+}
+
+fn spawn_cursor_loop(app: AppHandle, window: WebviewWindow) {
+    let Ok(handle) = window.hwnd() else {
+        eprintln!("[nuomi] cannot get pet HWND for cursor loop");
+        return;
+    };
+    let hwnd = handle.0 as isize;
+    thread::spawn(move || {
+        let hwnd = hwnd as HWND;
+        let mut last_enforce = Instant::now();
+        loop {
+            thread::sleep(Duration::from_millis(CURSOR_POLL_MS));
+            if app.get_webview_window("pet").is_none() || unsafe { IsWindow(hwnd) } == 0 {
+                break;
+            }
+            let state = app.state::<OverlayState>();
+
+            // Recover if the webview missed pointerup: release the drag on the
+            // first tick where the physical left button is no longer down.
+            if state.dragging.load(Ordering::SeqCst)
+                && !has_debug_cursor(&state)
+                && (unsafe { GetAsyncKeyState(VK_LBUTTON as i32) } as u16 & 0x8000) == 0
+            {
+                state.dragging.store(false, Ordering::SeqCst);
+                *state.drag_anchor.lock().expect("drag anchor mutex") = None;
+                if let Ok(position) = window.outer_position() {
+                    let _ = app
+                        .state::<SettingsStore>()
+                        .update_position(position.x, position.y);
+                }
+            }
+
+            if unsafe { IsWindowVisible(hwnd) } == 0 {
+                continue;
+            }
+
+            let Some(cursor) = effective_cursor(&state) else { continue };
+            let Some(geometry) = (unsafe { client_geometry(hwnd) }) else { continue };
+            let rel_x = cursor.x - geometry.x;
+            let rel_y = cursor.y - geometry.y;
+            let u = rel_x as f64 / geometry.width as f64;
+            let v = rel_y as f64 / geometry.height as f64;
+            let _ = app.emit(
+                "pet-cursor",
+                CursorEvent {
+                    u,
+                    v,
+                    rel_x,
+                    rel_y,
+                    cursor_x: cursor.x,
+                    cursor_y: cursor.y,
+                    window_width: geometry.width,
+                    window_height: geometry.height,
+                },
+            );
+
+            let dragging = state.dragging.load(Ordering::SeqCst);
+            let hit = dragging
+                || state
+                    .mask
+                    .lock()
+                    .map(|mask| {
+                        sample_mask(
+                            &mask.data,
+                            mask.width,
+                            mask.height,
+                            rel_x,
+                            rel_y,
+                            geometry.width,
+                            geometry.height,
+                            MASK_ALPHA_THRESHOLD,
+                        )
+                    })
+                    .unwrap_or(false);
+            let desired_ignore = !hit;
+            let applied_ignore = state.applied_ignore.load(Ordering::SeqCst);
+            if desired_ignore != applied_ignore {
+                unsafe { apply_click_through(hwnd, desired_ignore) };
+                state.applied_ignore.store(desired_ignore, Ordering::SeqCst);
+                last_enforce = Instant::now();
+            } else if desired_ignore && last_enforce.elapsed() >= Duration::from_secs(1) {
+                // WebView2 can create child HWNDs after our initial pass.
+                unsafe { apply_click_through(hwnd, true) };
+                last_enforce = Instant::now();
+            }
+        }
+    });
+}
+
+#[tauri::command]
+pub fn update_hit_mask(
+    state: tauri::State<'_, OverlayState>,
+    width: u32,
+    height: u32,
+    data: Vec<u8>,
+) -> Result<(), String> {
+    if width == 0
+        || height == 0
+        || width > 512
+        || height > 512
+        || data.len() != (width as usize).saturating_mul(height as usize)
+    {
+        return Err("透明度蒙版尺寸或数据长度无效".into());
+    }
+    let mut mask = state.mask.lock().map_err(|_| "蒙版锁已损坏".to_string())?;
+    mask.width = width;
+    mask.height = height;
+    mask.data = data;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn begin_drag(app: AppHandle, state: tauri::State<'_, OverlayState>) -> Result<(), String> {
+    let window = app
+        .get_webview_window("pet")
+        .ok_or_else(|| "宠物窗口不存在".to_string())?;
+    let cursor = effective_cursor(&state).ok_or_else(|| "无法读取鼠标位置".to_string())?;
+    let position = window
+        .outer_position()
+        .map_err(|error| format!("无法读取窗口位置：{error}"))?;
+    *state.drag_anchor.lock().map_err(|_| "拖动锁已损坏".to_string())? = Some(DragAnchor {
+        cursor_x: cursor.x,
+        cursor_y: cursor.y,
+        window_x: position.x,
+        window_y: position.y,
+    });
+    state.dragging.store(true, Ordering::SeqCst);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn drag_to_cursor(app: AppHandle, state: tauri::State<'_, OverlayState>) -> Result<(), String> {
+    let anchor = state
+        .drag_anchor
+        .lock()
+        .map_err(|_| "拖动锁已损坏".to_string())?
+        .as_ref()
+        .copied()
+        .ok_or_else(|| "当前没有拖动起点".to_string())?;
+    let window = app
+        .get_webview_window("pet")
+        .ok_or_else(|| "宠物窗口不存在".to_string())?;
+    let cursor = effective_cursor(&state).ok_or_else(|| "无法读取鼠标位置".to_string())?;
+    let size = window_size(&window)?;
+    let (vx, vy, vw, vh) = virtual_desktop();
+    let clamp_axis = |candidate: i32, min: i32, max: i32| {
+        if max >= min {
+            candidate.clamp(min, max)
+        } else {
+            min
+        }
+    };
+    let x = clamp_axis(
+        anchor.window_x + cursor.x - anchor.cursor_x,
+        vx,
+        vx + vw - size.width,
+    );
+    let y = clamp_axis(
+        anchor.window_y + cursor.y - anchor.cursor_y,
+        vy,
+        vy + vh - size.height,
+    );
+    window
+        .set_position(Position::Physical(PhysicalPosition::new(x, y)))
+        .map_err(|error| format!("移动窗口失败：{error}"))
+}
+
+#[tauri::command]
+pub fn end_drag(app: AppHandle, state: tauri::State<'_, OverlayState>) -> Result<(), String> {
+    state.dragging.store(false, Ordering::SeqCst);
+    *state.drag_anchor.lock().map_err(|_| "拖动锁已损坏".to_string())? = None;
+    let window = app
+        .get_webview_window("pet")
+        .ok_or_else(|| "宠物窗口不存在".to_string())?;
+    let position = window
+        .outer_position()
+        .map_err(|error| format!("无法读取窗口位置：{error}"))?;
+    app.state::<SettingsStore>()
+        .update_position(position.x, position.y)
+}
+
+pub fn reset_position_now(app: &AppHandle) -> Result<(), String> {
+    let window = app
+        .get_webview_window("pet")
+        .ok_or_else(|| "宠物窗口不存在".to_string())?;
+    let size = window_size(&window)?;
+    let work = primary_work_area().ok_or_else(|| "无法读取主显示器工作区".to_string())?;
+    let point = place_window(work, size, PLACEMENT_MARGIN);
+    window
+        .set_position(Position::Physical(PhysicalPosition::new(point.x, point.y)))
+        .map_err(|error| format!("移动窗口失败：{error}"))?;
+    let state = app.state::<OverlayState>();
+    state.dragging.store(false, Ordering::SeqCst);
+    *state.drag_anchor.lock().map_err(|_| "拖动锁已损坏".to_string())? = None;
+    app.state::<SettingsStore>().update_position(point.x, point.y)
+}
+
+#[tauri::command]
+pub fn reset_position(app: AppHandle) -> Result<(), String> {
+    reset_position_now(&app)
+}
+
+#[tauri::command]
+pub fn debug_set_cursor_override(
+    state: tauri::State<'_, OverlayState>,
+    x: Option<i32>,
+    y: Option<i32>,
+) -> Result<(), String> {
+    if cfg!(debug_assertions) {
+        let mut slot = state.debug_cursor.lock().map_err(|_| "调试光标锁已损坏".to_string())?;
+        *slot = match (x, y) {
+            (Some(x), Some(y)) => Some((x, y)),
+            _ => None,
+        };
+        Ok(())
+    } else {
+        let _ = (x, y);
+        Err("仅调试版本可用".into())
+    }
+}
+
+#[tauri::command]
+pub fn show_context_menu(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+    let settings = MenuItem::with_id(&app, "ctx-settings", "设置…", true, None::<&str>)
+        .map_err(|error| error.to_string())?;
+    let reset = MenuItem::with_id(&app, "ctx-reset", "回到右下角", true, None::<&str>)
+        .map_err(|error| error.to_string())?;
+    let quit = MenuItem::with_id(&app, "ctx-quit", "退出糯米桌宠", true, None::<&str>)
+        .map_err(|error| error.to_string())?;
+    let separator = PredefinedMenuItem::separator(&app).map_err(|error| error.to_string())?;
+    let menu = Menu::with_items(&app, &[&settings, &reset, &separator, &quit])
+        .map_err(|error| error.to_string())?;
+    window.popup_menu(&menu).map_err(|error| error.to_string())
+}

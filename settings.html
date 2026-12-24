@@ -24,8 +24,8 @@
               <label for="scale">宠物大小</label>
               <output id="scale-value" for="scale">100%</output>
             </div>
-            <input id="scale" name="scale" type="range" min="60" max="140" step="5" value="100" />
-            <p class="help">仅缩放角色，不改变可点击的窗口区域。</p>
+            <input id="scale" name="scale" type="range" min="60" max="100" step="5" value="100" />
+            <p class="help">缩小角色以腾出桌面空间；100% 时角色完整填满窗口，不改变可点击的窗口区域。</p>
           </div>
           <label class="toggle">
             <input id="always-on-top" type="checkbox" />
@@ -38,7 +38,7 @@
             <input id="debug" type="checkbox" />
             <span>
               <strong>显示调试信息</strong>
-              <small>在宠物窗口左上角显示帧率、注视目标和蒙版状态。</small>
+              <small>在宠物窗口左下角显示帧率、注视目标和蒙版状态。</small>
             </span>
           </label>
         </section>
@@ -77,4 +77,3 @@
     <script type="module" src="/src/settings-main.ts"></script>
   </body>
 </html>
-
