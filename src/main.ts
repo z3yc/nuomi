@@ -1,0 +1,270 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+
+import { PetStage, type StageFrame } from './live2d/petstage';
+import { chooseBubble, type BubbleKind } from './pet-core/bubble';
+import { computeGaze, type GazeTarget } from './pet-core/gaze';
+import type { CursorEvent, PetSettings } from './pet-settings';
+import { getInstalledSkin } from './skins';
+
+const MASK_WIDTH = 64;
+const MASK_HEIGHT = 96;
+const MASK_INTERVAL_MS = 110;
+const DRAG_THRESHOLD_PX = 6;
+
+const byId = <T extends HTMLElement>(id: string): T => {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`缺少页面元素 #${id}`);
+  return element as T;
+};
+
+const stageHost = byId<HTMLDivElement>('stage');
+const bubble = byId<HTMLDivElement>('bubble');
+const debugHud = byId<HTMLDivElement>('debug-hud');
+const loadingPill = byId<HTMLDivElement>('loading-pill');
+const fatalPanel = byId<HTMLElement>('fatal');
+const fatalMessage = byId<HTMLParagraphElement>('fatal-message');
+
+let stage: PetStage | null = null;
+let settings: PetSettings | null = null;
+let bubbleTimer: number | undefined;
+let hudLastUpdate = 0;
+let maskLastUpdate = 0;
+let maskLastError = '';
+let lastCursor: CursorEvent | null = null;
+let lastGaze: GazeTarget = { x: 0, y: 0 };
+let lastFrame: StageFrame = { fps: 0, deltaSeconds: 0 };
+let maskSolidCells = 0;
+let fatal = false;
+
+const maskCanvas = document.createElement('canvas');
+maskCanvas.width = MASK_WIDTH;
+maskCanvas.height = MASK_HEIGHT;
+const maskContext = maskCanvas.getContext('2d', { willReadFrequently: true });
+
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+function showBubble(text: string, durationMs = 2000): void {
+  window.clearTimeout(bubbleTimer);
+  bubble.textContent = text;
+  bubble.classList.add('visible');
+  bubbleTimer = window.setTimeout(() => {
+    bubble.classList.remove('visible');
+  }, durationMs);
+}
+
+function updateHud(): void {
+  if (!settings?.debug || fatal) return;
+  const cursor = lastCursor;
+  const fps = lastFrame.fps;
+  const hud = [
+    '糯米桌宠 · 技术样机 · Haru 官方样例',
+    `FPS ${fps} · 更新 ${(lastFrame.deltaSeconds * 1000).toFixed(0)}ms · 蒙版 ${maskSolidCells}/${MASK_WIDTH * MASK_HEIGHT}`,
+    cursor
+      ? `光标 u=${cursor.u.toFixed(3)} v=${cursor.v.toFixed(3)} · rel ${cursor.relX},${cursor.relY}/${cursor.windowWidth}×${cursor.windowHeight}`
+      : '等待全局光标事件…',
+    `注视目标 x=${lastGaze.x.toFixed(2)} y=${lastGaze.y.toFixed(2)} · 缩放 ${settings.scale.toFixed(2)}`,
+    `蒙版采样 ${MASK_WIDTH}×${MASK_HEIGHT} · ${maskLastError ? `错误：${maskLastError}` : '命中判断正常'}`
+  ];
+  debugHud.textContent = hud.join('\n');
+  hudLastUpdate = performance.now();
+}
+
+function applySettings(next: PetSettings): void {
+  settings = next;
+  debugHud.classList.toggle('visible', next.debug && !fatal);
+  stage?.setScale(next.scale);
+  if (next.debug) updateHud();
+}
+
+function publishMask(canvas: HTMLCanvasElement): void {
+  if (!maskContext) return;
+  try {
+    maskContext.clearRect(0, 0, MASK_WIDTH, MASK_HEIGHT);
+    maskContext.drawImage(canvas, 0, 0, MASK_WIDTH, MASK_HEIGHT);
+    const pixels = maskContext.getImageData(0, 0, MASK_WIDTH, MASK_HEIGHT).data;
+    const mask = new Uint8Array(MASK_WIDTH * MASK_HEIGHT);
+    let solid = 0;
+    for (let i = 0; i < mask.length; i += 1) {
+      const alpha = pixels[i * 4 + 3];
+      mask[i] = alpha;
+      if (alpha >= 16) solid += 1;
+    }
+    maskSolidCells = solid;
+    maskLastError = '';
+    void invoke('update_hit_mask', {
+      width: MASK_WIDTH,
+      height: MASK_HEIGHT,
+      data: Array.from(mask)
+    }).catch((error: unknown) => {
+      maskLastError = messageOf(error).slice(0, 80);
+    });
+  } catch (error) {
+    maskLastError = messageOf(error).slice(0, 80);
+  }
+}
+
+function showFatal(error: unknown): void {
+  fatal = true;
+  const message = messageOf(error);
+  console.error('[nuomi] fatal:', message);
+  loadingPill.classList.add('hidden');
+  bubble.classList.remove('visible');
+  debugHud.classList.remove('visible');
+  fatalMessage.textContent = message;
+  fatalPanel.hidden = false;
+  // Keep the error card reachable instead of being click-through.
+  void invoke('update_hit_mask', { width: 1, height: 1, data: [255] }).catch(() => {});
+  void invoke('report_stage_status', { status: 'error', message }).catch(() => {});
+}
+
+let dragChain: Promise<void> = Promise.resolve();
+function enqueueDrag(command: string): void {
+  dragChain = dragChain.then(async (): Promise<void> => {
+    try {
+      await invoke(command);
+    } catch (error) {
+      console.error(`[nuomi] ${command} failed:`, error);
+    }
+  });
+}
+
+interface PointerState {
+  id: number;
+  startX: number;
+  startY: number;
+  dragging: boolean;
+}
+
+let pointerState: PointerState | null = null;
+
+function registerInteractions(): void {
+  window.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || fatal) return;
+    pointerState = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      dragging: false
+    };
+    try {
+      (event.target as Element | null)?.setPointerCapture?.(event.pointerId);
+    } catch {
+      // Pointer capture is best-effort; the native overlay also tracks buttons.
+    }
+  });
+
+  window.addEventListener('pointermove', event => {
+    const pointer = pointerState;
+    if (!pointer || pointer.id !== event.pointerId || fatal) return;
+    const distance = Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY);
+    if (!pointer.dragging && distance >= DRAG_THRESHOLD_PX) {
+      pointer.dragging = true;
+      showBubble(chooseBubble('drag'), 1800);
+      enqueueDrag('begin_drag');
+      enqueueDrag('drag_to_cursor');
+    } else if (pointer.dragging) {
+      enqueueDrag('drag_to_cursor');
+    }
+  });
+
+  window.addEventListener('pointerup', event => {
+    const pointer = pointerState;
+    if (!pointer || pointer.id !== event.pointerId) return;
+    pointerState = null;
+    if (pointer.dragging) {
+      enqueueDrag('end_drag');
+      showBubble(chooseBubble('drop'), 1900);
+      return;
+    }
+    if (fatal || !stage) return;
+    const area = stage.tapAt(event.clientX, event.clientY);
+    const kind: BubbleKind = area ?? 'body';
+    showBubble(area ? chooseBubble(kind) : '汪！', 1800);
+  });
+
+  window.addEventListener('pointercancel', event => {
+    if (pointerState?.dragging && pointerState.id === event.pointerId) {
+      enqueueDrag('end_drag');
+    }
+    pointerState = null;
+  });
+
+  window.addEventListener('contextmenu', event => {
+    event.preventDefault();
+    if (!fatal) void invoke('show_context_menu').catch(error => console.error(error));
+  });
+
+  window.addEventListener('beforeunload', () => stage?.dispose());
+}
+
+async function boot(): Promise<void> {
+  registerInteractions();
+
+  await listen<CursorEvent>('pet-cursor', event => {
+    lastCursor = event.payload;
+    const skin = getInstalledSkin(settings?.skinId);
+    lastGaze = computeGaze(
+      { u: event.payload.u, v: event.payload.v },
+      skin.gaze ?? { anchorU: 0.5, anchorV: 0.36, rangeX: 0.8, rangeY: 0.62 }
+    );
+    stage?.setGaze(lastGaze.x, lastGaze.y);
+    if (settings?.debug && !fatal && performance.now() - hudLastUpdate > 220) {
+      updateHud();
+    }
+  });
+
+  await listen<PetSettings>('pet-settings-changed', event => applySettings(event.payload));
+
+  try {
+    const initialSettings = await invoke<PetSettings>('get_settings');
+    applySettings(initialSettings);
+    const skin = getInstalledSkin(initialSettings.skinId);
+    if (skin.status !== 'installed' || !skin.modelDir || !skin.modelJson) {
+      throw new Error(`皮肤 ${skin.id} 缺少已安装的模型文件。`);
+    }
+
+    const petStage = new PetStage();
+    await petStage.initialize(stageHost, skin.modelDir, skin.modelJson);
+    stage = petStage;
+    stage.setScale(initialSettings.scale);
+    stage.setGaze(lastGaze.x, lastGaze.y);
+    stage.setAfterRender(frame => {
+      lastFrame = frame;
+      const now = performance.now();
+      const canvas = stage?.getCanvas();
+      if (canvas && now - maskLastUpdate >= MASK_INTERVAL_MS) {
+        maskLastUpdate = now;
+        publishMask(canvas);
+      }
+      if (settings?.debug && !fatal && now - hudLastUpdate > 220) updateHud();
+    });
+    loadingPill.classList.add('hidden');
+    debugHud.classList.toggle('visible', initialSettings.debug);
+    await invoke('report_stage_status', {
+      status: 'ready',
+      message: `skin=${skin.id}; model=${skin.modelDir}${skin.modelJson}`
+    });
+
+    (window as any).__NUOMI_PET__ = {
+      getSnapshot: () => ({
+        fatal,
+        ready: Boolean(stage),
+        fps: lastFrame.fps,
+        scale: settings?.scale,
+        debug: settings?.debug,
+        maskSolidCells,
+        maskLastError,
+        cursor: lastCursor,
+        gaze: lastGaze,
+        bubble: bubble.classList.contains('visible') ? bubble.textContent : null
+      }),
+      canvasDataUrl: () => stage?.getCanvas()?.toDataURL('image/png') ?? null
+    };
+  } catch (error) {
+    showFatal(error);
+  }
+}
+
+void boot().catch(showFatal);

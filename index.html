@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>糯米桌宠 · 技术样机</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script src="/core/live2dcubismcore.min.js"></script>
+  </head>
+  <body>
+    <main id="pet-root">
+      <div id="stage" aria-label="Live2D 桌面宠物舞台"></div>
+      <div id="bubble" role="status" aria-live="polite"></div>
+      <div id="debug-hud" aria-hidden="true"></div>
+      <div id="loading-pill">正在唤醒桌宠…</div>
+      <section id="fatal" role="alert" hidden>
+        <h1>桌宠没有成功醒来</h1>
+        <p id="fatal-message"></p>
+        <p class="fatal-hint">可以右键托盘图标退出，或查看 README 中的排查步骤。</p>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
+

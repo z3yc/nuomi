@@ -1,0 +1,270 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --espresso: #4c3326;
+  --caramel: #8c5d41;
+  --muted: #8b766b;
+  --cream: #fff9ef;
+  --paper: #ffffff;
+  --line: #eadfd3;
+  --sky: #c6e3f0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: linear-gradient(160deg, #fbf3e7 0%, #f7ece1 100%);
+  color: var(--espresso);
+  font-size: 14px;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.settings-shell {
+  padding: 22px 24px 16px;
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.hero-mark {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--espresso);
+  font-size: 22px;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 0.01em;
+}
+
+.hero p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+form {
+  display: grid;
+  gap: 12px;
+}
+
+.card {
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 16px rgba(83, 55, 36, 0.045);
+}
+
+.card h2 {
+  margin: 0 0 10px;
+  color: var(--caramel);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+  font-weight: 600;
+}
+
+.field-head output {
+  min-width: 50px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #f4e8d8;
+  color: var(--caramel);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--caramel);
+}
+
+.help {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 0;
+  cursor: pointer;
+}
+
+.toggle + .toggle {
+  border-top: 1px solid #f2e8dc;
+}
+
+.toggle input {
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  accent-color: var(--caramel);
+}
+
+.toggle strong {
+  display: block;
+  font-weight: 600;
+}
+
+.toggle small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.skins {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.skin {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffdf9;
+}
+
+.skin.disabled {
+  border-style: dashed;
+  background: #fbf7f1;
+  color: #917d70;
+}
+
+.skin input {
+  margin-top: 2px;
+  accent-color: var(--caramel);
+}
+
+.skin strong {
+  display: block;
+  font-weight: 600;
+}
+
+.skin small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f1e1cd;
+  color: #8b5e43;
+  font-size: 10px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+.skin.disabled .tag {
+  background: #eae3dc;
+  color: #8d7f75;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.actions-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#save-status {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+#save-status.error {
+  color: #a34332;
+}
+
+.button {
+  padding: 8px 15px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: transform 120ms ease, background 120ms ease, box-shadow 120ms ease;
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.button.primary {
+  border: 1px solid #6d4b37;
+  background: #7a543e;
+  box-shadow: 0 4px 10px rgba(90, 57, 36, 0.18);
+  color: #fffaf3;
+}
+
+.button.primary:hover {
+  background: #684532;
+}
+
+.button.primary:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.button.ghost {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--caramel);
+}
+
+footer {
+  margin-top: 14px;
+  color: #99877c;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+footer p {
+  margin: 0 0 4px;
+}
+

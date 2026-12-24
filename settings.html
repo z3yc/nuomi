@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>糯米桌宠 · 设置</title>
+    <link rel="stylesheet" href="/src/settings.css" />
+  </head>
+  <body>
+    <main class="settings-shell">
+      <header class="hero">
+        <div class="hero-mark" aria-hidden="true">🐾</div>
+        <div>
+          <h1>糯米桌宠</h1>
+          <p>设置 · 技术样机 v0.1.0</p>
+        </div>
+      </header>
+
+      <form id="settings-form">
+        <section class="card" aria-labelledby="appearance-title">
+          <h2 id="appearance-title">外观与行为</h2>
+          <div class="field">
+            <div class="field-head">
+              <label for="scale">宠物大小</label>
+              <output id="scale-value" for="scale">100%</output>
+            </div>
+            <input id="scale" name="scale" type="range" min="60" max="140" step="5" value="100" />
+            <p class="help">仅缩放角色，不改变可点击的窗口区域。</p>
+          </div>
+          <label class="toggle">
+            <input id="always-on-top" type="checkbox" />
+            <span>
+              <strong>始终置顶</strong>
+              <small>让桌宠显示在普通窗口上方。</small>
+            </span>
+          </label>
+          <label class="toggle">
+            <input id="debug" type="checkbox" />
+            <span>
+              <strong>显示调试信息</strong>
+              <small>在宠物窗口左上角显示帧率、注视目标和蒙版状态。</small>
+            </span>
+          </label>
+        </section>
+
+        <section class="card" aria-labelledby="startup-title">
+          <h2 id="startup-title">启动</h2>
+          <label class="toggle">
+            <input id="auto-start" type="checkbox" />
+            <span>
+              <strong>开机后自动启动</strong>
+              <small>写入当前用户的启动项，不需要管理员权限。</small>
+            </span>
+          </label>
+        </section>
+
+        <section class="card" aria-labelledby="skins-title">
+          <h2 id="skins-title">皮肤</h2>
+          <p class="help">每套皮肤有自己的 Live2D 模型文件、参数映射和动作。切换不会重新下载资源。</p>
+          <div id="skins" class="skins"></div>
+        </section>
+
+        <div class="actions">
+          <button id="reset-position" class="button ghost" type="button">重置位置</button>
+          <div class="actions-right">
+            <span id="save-status" role="status" aria-live="polite"></span>
+            <button id="save" class="button primary" type="submit">保存设置</button>
+          </div>
+        </div>
+      </form>
+
+      <footer>
+        <p>开发验证使用 Live2D 官方 Haru 样例；正式主形态与备用皮肤需要完成分层原画与绑定后接入。</p>
+        <p>This content uses sample data owned and copyrighted by Live2D Inc.</p>
+      </footer>
+    </main>
+    <script type="module" src="/src/settings-main.ts"></script>
+  </body>
+</html>
+
