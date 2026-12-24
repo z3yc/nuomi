@@ -27,6 +27,7 @@
 | 模型加载 | `stage-status.json` 写入 `ready`；CDP 快照 `ready=true, fatal=false`；Haru 正常显示 |
 | 透明帧 | CDP 透明截图 475×675 RGBA；alpha 范围 0–255；透明 270,963、全不透明 43,989、半透明 5,673 像素；非透明包围盒约 (171,34)–(305,632) |
 | 渲染循环 | 显示器 165 Hz；未限帧时 rAF 约 165 fps；加入 60 fps 上限后快照约 53–55 fps，窗口更新约 18 ms |
+| 实际窗口内容 | release exe 在 LAYERED/TRANSPARENT 样式生效时，用 Win32 `PrintWindow(PW_RENDERFULLCONTENT)` 捕获自身窗口成功；图形和动画帧正常，窗口外的透明区域在 PrintWindow 中显示为黑色；证据 `docs/evidence/pet-window-printwindow.png` |
 | 蒙版 | 64×96 alpha 网格；约 920–935 个点达到阈值（约 15%），`maskLastError` 为空 |
 | 透明处穿透 | 调试光标注入到透明点后，顶层 exstyle `0x80c01b8` 包含 `WS_EX_LAYERED`、`WS_EX_TRANSPARENT`、`WS_EX_TOPMOST`、`WS_EX_TOOLWINDOW`、`WS_EX_NOACTIVATE`；WRY_WEBVIEW 至 WebView2 各子窗口均有 `WS_EX_TRANSPARENT` |
 | 不透明处可交互 | 光标注入到身体实心点后，顶层 exstyle `0x8040198`：LAYERED/TRANSPARENT 清除，TOPMOST/TOOLWINDOW/NOACTIVATE 保留；所有子窗口的 TRANSPARENT 清除 |
@@ -67,6 +68,7 @@
 - **没有在本机实际用物理鼠标操作**：CUA 访问新应用时审批超时，不能把未获得授权的桌面截图或合成输入当作
   实机手测。上述命中/拖动通过应用内 debug 光标测试入口驱动同一条原生路径完成；仍需在真实桌面用鼠标验证。
 - **没有获取整屏桌面截图**：README 预览是 WebView CDP 透明帧到演示背景的合成图，并已明确标注。
+- 上面补做的 `PrintWindow` 只捕获本应用自己的窗口内容，证明分层窗口实际有渲染，不是整屏或透明叠加效果截图。
 - **托盘和右键菜单没有完成物理点击验收**：托盘图标窗口已创建，菜单事件代码与右键菜单创建编译通过；
   CUA 不可用，无法做真实托盘点击。设置页通过测试用 Tauri 命令打开并验证。
 - **Windows 11 26H2 未测试**：当前机器是 Win10 19045；目标机安装包必须复验。
