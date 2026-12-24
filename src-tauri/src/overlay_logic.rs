@@ -116,31 +116,93 @@ mod tests {
 
     #[test]
     fn places_window_at_bottom_right_of_primary_work_area() {
-        let work = WorkArea { left: 0, top: 0, right: 1920, bottom: 1040 };
-        let point = place_window(work, WindowSize { width: 380, height: 540 }, 24);
+        let work = WorkArea {
+            left: 0,
+            top: 0,
+            right: 1920,
+            bottom: 1040,
+        };
+        let point = place_window(
+            work,
+            WindowSize {
+                width: 380,
+                height: 540,
+            },
+            24,
+        );
         assert_eq!(point, WindowPoint { x: 1516, y: 476 });
     }
 
     #[test]
     fn places_window_correctly_on_a_negative_coordinate_monitor() {
-        let work = WorkArea { left: -1920, top: 0, right: 0, bottom: 1040 };
-        let point = place_window(work, WindowSize { width: 380, height: 540 }, 24);
+        let work = WorkArea {
+            left: -1920,
+            top: 0,
+            right: 0,
+            bottom: 1040,
+        };
+        let point = place_window(
+            work,
+            WindowSize {
+                width: 380,
+                height: 540,
+            },
+            24,
+        );
         assert_eq!(point, WindowPoint { x: -404, y: 476 });
     }
 
     #[test]
     fn clamps_oversized_windows_to_work_area_origin() {
-        let work = WorkArea { left: 10, top: 20, right: 300, bottom: 400 };
-        let point = place_window(work, WindowSize { width: 380, height: 540 }, 24);
+        let work = WorkArea {
+            left: 10,
+            top: 20,
+            right: 300,
+            bottom: 400,
+        };
+        let point = place_window(
+            work,
+            WindowSize {
+                width: 380,
+                height: 540,
+            },
+            24,
+        );
         assert_eq!(point, WindowPoint { x: 10, y: 20 });
     }
 
     #[test]
     fn detects_saved_positions_visible_on_any_monitor() {
-        let size = WindowSize { width: 380, height: 540 };
-        assert!(intersects_virtual_desktop(WindowPoint { x: -400, y: 400 }, size, -1920, 0, 1920, 1080));
-        assert!(!intersects_virtual_desktop(WindowPoint { x: 5000, y: 400 }, size, -1920, 0, 1920, 1080));
-        assert!(!intersects_virtual_desktop(WindowPoint { x: 0, y: 0 }, WindowSize { width: 0, height: 1 }, -1920, 0, 1920, 1080));
+        let size = WindowSize {
+            width: 380,
+            height: 540,
+        };
+        assert!(intersects_virtual_desktop(
+            WindowPoint { x: -400, y: 400 },
+            size,
+            -1920,
+            0,
+            1920,
+            1080
+        ));
+        assert!(!intersects_virtual_desktop(
+            WindowPoint { x: 5000, y: 400 },
+            size,
+            -1920,
+            0,
+            1920,
+            1080
+        ));
+        assert!(!intersects_virtual_desktop(
+            WindowPoint { x: 0, y: 0 },
+            WindowSize {
+                width: 0,
+                height: 1
+            },
+            -1920,
+            0,
+            1920,
+            1080
+        ));
     }
 }
-

@@ -86,11 +86,17 @@ impl SettingsStore {
     }
 
     pub fn get(&self) -> Settings {
-        self.current.lock().expect("settings mutex poisoned").clone()
+        self.current
+            .lock()
+            .expect("settings mutex poisoned")
+            .clone()
     }
 
     pub fn update(&self, mut next: Settings) -> Result<Settings, String> {
-        let mut guard = self.current.lock().map_err(|_| "设置锁已损坏".to_string())?;
+        let mut guard = self
+            .current
+            .lock()
+            .map_err(|_| "设置锁已损坏".to_string())?;
         next.window_x = guard.window_x;
         next.window_y = guard.window_y;
         next.sanitize();
@@ -100,7 +106,10 @@ impl SettingsStore {
     }
 
     pub fn update_position(&self, x: i32, y: i32) -> Result<(), String> {
-        let mut guard = self.current.lock().map_err(|_| "设置锁已损坏".to_string())?;
+        let mut guard = self
+            .current
+            .lock()
+            .map_err(|_| "设置锁已损坏".to_string())?;
         let previous = guard.clone();
         guard.window_x = Some(x);
         guard.window_y = Some(y);
@@ -152,7 +161,10 @@ mod tests {
             .expect("clock")
             .as_nanos();
         std::env::temp_dir()
-            .join(format!("nuomi-pet-test-{label}-{nonce}-{}", std::process::id()))
+            .join(format!(
+                "nuomi-pet-test-{label}-{nonce}-{}",
+                std::process::id()
+            ))
             .join("settings.json")
     }
 
@@ -219,7 +231,10 @@ mod tests {
         let saved = store.update(changed).expect("update");
         assert_eq!((saved.window_x, saved.window_y), (Some(120), Some(240)));
         let reloaded = SettingsStore::load(&path).get();
-        assert_eq!((reloaded.window_x, reloaded.window_y), (Some(120), Some(240)));
+        assert_eq!(
+            (reloaded.window_x, reloaded.window_y),
+            (Some(120), Some(240))
+        );
         assert!(reloaded.debug);
         let _ = fs::remove_dir_all(path.parent().expect("parent"));
     }

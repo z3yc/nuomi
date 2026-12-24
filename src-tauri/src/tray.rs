@@ -36,4 +36,3 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .build(app)?;
     Ok(())
 }
-

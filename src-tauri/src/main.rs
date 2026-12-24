@@ -120,11 +120,7 @@ fn save_settings(
 }
 
 #[tauri::command]
-fn report_stage_status(
-    app: AppHandle,
-    status: String,
-    message: String,
-) -> Result<(), String> {
+fn report_stage_status(app: AppHandle, status: String, message: String) -> Result<(), String> {
     eprintln!("[nuomi] stage {status}: {message}");
     let path = app
         .path()
@@ -143,8 +139,11 @@ fn report_stage_status(
         "message": message,
         "timestampMs": timestamp
     });
-    fs::write(&path, serde_json::to_vec_pretty(&payload).map_err(|error| error.to_string())?)
-        .map_err(|error| format!("写入状态文件失败：{error}"))
+    fs::write(
+        &path,
+        serde_json::to_vec_pretty(&payload).map_err(|error| error.to_string())?,
+    )
+    .map_err(|error| format!("写入状态文件失败：{error}"))
 }
 
 fn main() {
@@ -155,7 +154,10 @@ fn main() {
                 let _ = overlay::ensure_overlay_styles(&window);
             }
         }))
-        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            None,
+        ))
         .manage(OverlayState::default())
         .setup(|app| {
             let config_dir = app.path().app_config_dir()?;

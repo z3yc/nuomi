@@ -19,11 +19,11 @@ use windows_sys::Win32::Graphics::Gdi::{
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    EnumChildWindows, GetClientRect, GetCursorPos, GetSystemMetrics, HWND_NOTOPMOST, HWND_TOPMOST,
-    GetWindowLongPtrW, IsWindow, IsWindowVisible, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE,
-    SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
-    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WS_EX_LAYERED,
-    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    EnumChildWindows, GetClientRect, GetCursorPos, GetSystemMetrics, GetWindowLongPtrW, IsWindow,
+    IsWindowVisible, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST,
+    SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SWP_FRAMECHANGED,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
 };
 
 const MASK_ALPHA_THRESHOLD: u8 = 16;
@@ -93,7 +93,11 @@ unsafe extern "system" fn set_child_transparent(hwnd: HWND, lparam: LPARAM) -> i
 unsafe fn set_top_level_click_through(hwnd: HWND, ignore: bool) {
     let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
     let flags = (WS_EX_TRANSPARENT | WS_EX_LAYERED) as isize;
-    let updated = if ignore { style | flags } else { style & !flags };
+    let updated = if ignore {
+        style | flags
+    } else {
+        style & !flags
+    };
     if updated != style {
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, updated);
     }
@@ -130,7 +134,11 @@ fn install_overlay_styles(hwnd: HWND) {
 /// would drop the NOACTIVATE / TOOLWINDOW bits installed above.
 pub fn set_topmost(window: &WebviewWindow, enabled: bool) -> Result<(), String> {
     let hwnd = to_sys_hwnd(window)?;
-    let after = if enabled { HWND_TOPMOST } else { HWND_NOTOPMOST };
+    let after = if enabled {
+        HWND_TOPMOST
+    } else {
+        HWND_NOTOPMOST
+    };
     let ok = unsafe {
         SetWindowPos(
             hwnd,
@@ -196,7 +204,12 @@ struct ClientGeometry {
 }
 
 unsafe fn client_geometry(hwnd: HWND) -> Option<ClientGeometry> {
-    let mut rect = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+    let mut rect = RECT {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
     if GetClientRect(hwnd, &mut rect) == 0 {
         return None;
     }
@@ -209,7 +222,12 @@ unsafe fn client_geometry(hwnd: HWND) -> Option<ClientGeometry> {
     if ClientToScreen(hwnd, &mut origin) == 0 {
         return None;
     }
-    Some(ClientGeometry { x: origin.x, y: origin.y, width, height })
+    Some(ClientGeometry {
+        x: origin.x,
+        y: origin.y,
+        width,
+        height,
+    })
 }
 
 fn work_area_from_monitor(monitor: isize) -> Option<WorkArea> {
@@ -251,7 +269,10 @@ fn window_size(window: &WebviewWindow) -> Result<WindowSize, String> {
     let size = window
         .outer_size()
         .map_err(|error| format!("无法读取窗口尺寸：{error}"))?;
-    Ok(WindowSize { width: size.width as i32, height: size.height as i32 })
+    Ok(WindowSize {
+        width: size.width as i32,
+        height: size.height as i32,
+    })
 }
 
 fn initial_point(window: &WebviewWindow, store: &SettingsStore) -> Result<WindowPoint, String> {
@@ -282,7 +303,9 @@ pub fn init_overlay(
     let hwnd = to_sys_hwnd(window)?;
     install_overlay_styles(hwnd);
     unsafe { apply_click_through(hwnd, true) };
-    app.state::<OverlayState>().applied_ignore.store(true, Ordering::SeqCst);
+    app.state::<OverlayState>()
+        .applied_ignore
+        .store(true, Ordering::SeqCst);
     set_topmost(window, store.get().always_on_top)?;
     let point = initial_point(window, store)?;
     window.set_position(Position::Physical(PhysicalPosition::new(point.x, point.y)))?;
@@ -326,8 +349,12 @@ fn spawn_cursor_loop(app: AppHandle, window: WebviewWindow) {
                 continue;
             }
 
-            let Some(cursor) = effective_cursor(&state) else { continue };
-            let Some(geometry) = (unsafe { client_geometry(hwnd) }) else { continue };
+            let Some(cursor) = effective_cursor(&state) else {
+                continue;
+            };
+            let Some(geometry) = (unsafe { client_geometry(hwnd) }) else {
+                continue;
+            };
             let rel_x = cursor.x - geometry.x;
             let rel_y = cursor.y - geometry.y;
             let u = rel_x as f64 / geometry.width as f64;
@@ -410,7 +437,10 @@ pub fn begin_drag(app: AppHandle, state: tauri::State<'_, OverlayState>) -> Resu
     let position = window
         .outer_position()
         .map_err(|error| format!("无法读取窗口位置：{error}"))?;
-    *state.drag_anchor.lock().map_err(|_| "拖动锁已损坏".to_string())? = Some(DragAnchor {
+    *state
+        .drag_anchor
+        .lock()
+        .map_err(|_| "拖动锁已损坏".to_string())? = Some(DragAnchor {
         cursor_x: cursor.x,
         cursor_y: cursor.y,
         window_x: position.x,
@@ -460,7 +490,10 @@ pub fn drag_to_cursor(app: AppHandle, state: tauri::State<'_, OverlayState>) -> 
 #[tauri::command]
 pub fn end_drag(app: AppHandle, state: tauri::State<'_, OverlayState>) -> Result<(), String> {
     state.dragging.store(false, Ordering::SeqCst);
-    *state.drag_anchor.lock().map_err(|_| "拖动锁已损坏".to_string())? = None;
+    *state
+        .drag_anchor
+        .lock()
+        .map_err(|_| "拖动锁已损坏".to_string())? = None;
     let window = app
         .get_webview_window("pet")
         .ok_or_else(|| "宠物窗口不存在".to_string())?;
@@ -483,8 +516,12 @@ pub fn reset_position_now(app: &AppHandle) -> Result<(), String> {
         .map_err(|error| format!("移动窗口失败：{error}"))?;
     let state = app.state::<OverlayState>();
     state.dragging.store(false, Ordering::SeqCst);
-    *state.drag_anchor.lock().map_err(|_| "拖动锁已损坏".to_string())? = None;
-    app.state::<SettingsStore>().update_position(point.x, point.y)
+    *state
+        .drag_anchor
+        .lock()
+        .map_err(|_| "拖动锁已损坏".to_string())? = None;
+    app.state::<SettingsStore>()
+        .update_position(point.x, point.y)
 }
 
 #[tauri::command]
@@ -499,7 +536,10 @@ pub fn debug_set_cursor_override(
     y: Option<i32>,
 ) -> Result<(), String> {
     if cfg!(debug_assertions) {
-        let mut slot = state.debug_cursor.lock().map_err(|_| "调试光标锁已损坏".to_string())?;
+        let mut slot = state
+            .debug_cursor
+            .lock()
+            .map_err(|_| "调试光标锁已损坏".to_string())?;
         *slot = match (x, y) {
             (Some(x), Some(y)) => Some((x, y)),
             _ => None,
