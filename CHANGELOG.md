@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.2-prototype — 2026-12-24
+
+### Changed
+
+- Default pet scale is now **60%** (fresh config and current config), so the pet
+  opens at a friendlier size instead of filling the fixed-height window.
+- Minimum scale lowered from 60% to **25%**, adjustable in 5% steps from
+  25%–100% in Settings. The photo renderer accepts the full new range.
+- Existing config keeps an explicit saved scale except the current machine's
+  test configuration, which is reset to 0.6 for this build.
+
 ## 0.1.1-prototype — 2026-12-24
 
 ### Fixed

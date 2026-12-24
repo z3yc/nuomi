@@ -12,7 +12,7 @@
 > [`photo-cozy-alpha.png`](docs/evidence/photo-cozy-alpha.png)，设置页见
 > [`settings.png`](docs/evidence/settings.png)。
 
-## 当前状态（v0.1.1-prototype）
+## 当前状态（v0.1.2-prototype）
 
 开发机：Windows 10 家庭中文版 19045 x64。目标安装机器是 Windows 11 家庭中文版 26H2 x64
 （用户截图中的 build 26300.10251）；**本机验证不能替代 Win11 实机验收**。
@@ -28,7 +28,7 @@
 - 左键拖动、松开保存位置、启动恢复位置、右下角复位
 - 左键点击气泡反馈；Haru 额外触发官方表情/动作。照片测试皮肤不伪造眨眼/视线/表情
 - 托盘图标与菜单、宠物右键菜单命令
-- 设置页：宠物大小 60%–100%、始终置顶、开机自启、调试信息、5 项皮肤清单；切换皮肤后即时重载
+- 设置页：宠物大小 **25%–100%，默认 60%**；始终置顶、开机自启、调试信息、5 项皮肤清单；切换皮肤后即时重载
 - 皮肤状态：两个照片测试 + Haru 为“已安装”；两个正式绑定条目为“模型未安装”占位
 - JSON 设置保存（临时文件原子替换、Windows 短暂占用重试）、单实例、退出清理
 
@@ -40,6 +40,8 @@
 
 本次修复的根因、复现证据和验收见
 [`docs/verification/2026-12-24-v0.1.1-photo-skins.md`](docs/verification/2026-12-24-v0.1.1-photo-skins.md)；
+大小调整与最终 v0.1.2 验收见
+[`docs/verification/2026-12-24-v0.1.2-default-size.md`](docs/verification/2026-12-24-v0.1.2-default-size.md)；
 首版本机验证归档见
 [`docs/verification/2026-12-24-local-runtime.md`](docs/verification/2026-12-24-local-runtime.md)。
 
@@ -71,7 +73,7 @@ F:\小红书\live2d-pet  ──junction──▶  F:\nuomi-live2d-pet
 ```
 
 请使用 `F:\nuomi-live2d-pet` 运行命令行工具。独立 Git 仓库不会修改父项目
-`F:\小红书` 的分支、暂存区或历史。当前分支 `main`，标签 `v0.1.1-prototype`。
+`F:\小红书` 的分支、暂存区或历史。当前分支 `main`，标签 `v0.1.2-prototype`。
 
 ## 开发与运行
 
@@ -106,7 +108,7 @@ pnpm tauri dev
 .\scripts\verify.ps1
 ```
 
-该脚本执行 `pnpm test`、`pnpm typecheck`、`cargo test`、`pnpm build`。v0.1.1 最新结果：
+该脚本执行 `pnpm test`、`pnpm typecheck`、`cargo test`、`pnpm build`。v0.1.2 最新结果：
 
 - Vitest：22 个测试通过（视线、命中、气泡、皮肤清单、照片呼吸曲线）
 - Cargo：14 个测试通过（蒙版采样、窗口摆放、设置校验与持久化、皮肤白名单）
@@ -126,18 +128,18 @@ release 构建会拒绝该调用。真实鼠标交互仍需人工复验。
 
 ## 本机测试安装包
 
-当前有效产物在 `artifacts/v0.1.1-prototype/`，**不纳入 Git 源码历史**，对应源码标签
-`v0.1.1-prototype`。v0.1.0 的安装包有“鼠标移上去消失”的问题，已被取代，不要继续使用。
+当前有效产物在 `artifacts/v0.1.2-prototype/`，**不纳入 Git 源码历史**，对应源码标签
+`v0.1.2-prototype`。旧版安装包已被取代，不要继续使用。
 
 | 文件 | 说明 |
 |---|---|
-| `Nuomi-Pet-0.1.1-prototype-x64-setup.exe` | Windows x64 NSIS 安装包，按当前用户安装 |
-| `Nuomi-Pet-0.1.1-prototype-x64-portable.zip` | 解压后直接运行 `nuomi-pet.exe` 的便携版 |
+| `Nuomi-Pet-0.1.2-prototype-x64-setup.exe` | Windows x64 NSIS 安装包，按当前用户安装 |
+| `Nuomi-Pet-0.1.2-prototype-x64-portable.zip` | 解压后直接运行 `nuomi-pet.exe` 的便携版 |
 | `SHA256SUMS.txt` | 上述两个文件的 SHA-256 |
 
 **安装包未在 Windows 11 实机安装，且未签名，仅用于本阶段验证；正式分发前请重新构建并检查代码签名。**
 目标机运行需要 x64 Windows 10/11 与 WebView2 Runtime（Windows 11 通常已自带）。当前本机没有留下
-已安装应用，最新配置为 `photo-primary`、scale=1.0、alwaysOnTop=true、autoStart=false、debug=false。
+已安装应用，最新配置为 `photo-primary`、scale=0.6、alwaysOnTop=true、autoStart=false、debug=false。
 
 ## 正式皮肤接入清单
 

@@ -101,7 +101,7 @@ export class PhotoStage implements PetRenderer {
   }
 
   setScale(scale: number): void {
-    this.scale = Math.max(0.5, Math.min(1, scale));
+    this.scale = Math.max(0.25, Math.min(1, scale));
   }
 
   setAfterRender(callback: (frame: { fps: number; deltaSeconds: number }) => void): void {
@@ -163,4 +163,3 @@ function loadImage(src: string, timeoutMs: number): Promise<HTMLImageElement> {
     image.src = src;
   });
 }
-

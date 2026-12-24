@@ -8,13 +8,15 @@ use std::time::Duration;
 
 pub const SUPPORTED_SKINS: [&str; 3] = ["photo-primary", "photo-cozy", "haru-sample"];
 pub const DEFAULT_SKIN: &str = "photo-primary";
-pub const MIN_SCALE: f64 = 0.6;
+pub const MIN_SCALE: f64 = 0.25;
+/// Default to a compact pet; 100% fills the fixed window and can feel huge.
+const DEFAULT_SCALE: f64 = 0.6;
 /// At 100% the sample fills the window height; the pet window is fixed-size
 /// in this prototype, so allowing larger values would clip the head/feet.
 pub const MAX_SCALE: f64 = 1.0;
 
 fn default_scale() -> f64 {
-    1.0
+    DEFAULT_SCALE
 }
 
 fn default_always_on_top() -> bool {
@@ -173,7 +175,7 @@ mod tests {
         let path = temp_settings_path("missing");
         let store = SettingsStore::load(&path);
         let s = store.get();
-        assert_eq!(s.scale, 1.0);
+        assert_eq!(s.scale, 0.6);
         assert_eq!(s.skin_id, "photo-primary");
         assert!(s.always_on_top);
         assert_eq!(s.window_x, None);
@@ -244,7 +246,7 @@ mod tests {
         let mut s = Settings::default();
         s.scale = f64::NAN;
         s.sanitize();
-        assert_eq!(s.scale, 1.0);
+        assert_eq!(s.scale, 0.6);
     }
 
     #[test]
@@ -264,9 +266,14 @@ mod tests {
     #[test]
     fn scale_is_clamped_to_both_bounds() {
         let mut s = Settings::default();
+        assert_eq!(s.scale, 0.6);
         s.scale = 0.1;
         s.sanitize();
         assert_eq!(s.scale, MIN_SCALE);
+        assert_eq!(MIN_SCALE, 0.25);
+        s.scale = 0.3;
+        s.sanitize();
+        assert_eq!(s.scale, 0.3);
         s.scale = 1.3;
         s.sanitize();
         assert_eq!(s.scale, MAX_SCALE);
