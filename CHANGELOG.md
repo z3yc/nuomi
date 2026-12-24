@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.4-prototype — 2026-12-24
+
+### Changed
+
+- Settings now apply and persist **immediately**; the “保存设置” button was
+  removed. Sliders debounce ~110ms and flush on release/blur; checkboxes and
+  skin radios save on change. Writes are serialized and coalesced to the latest
+  form state so rapid changes cannot persist out of order.
+- The settings page shows “已生效” / “应用中…” feedback and a footer note that
+  changes are immediate.
+
 ## 0.1.3-prototype — 2026-12-24
 
 ### Added

@@ -13,7 +13,7 @@
 > 毛发抠图对比见 [`photo-test-preview.png`](docs/evidence/photo-test-preview.png)，
 > 设置页见 [`settings.png`](docs/evidence/settings.png)。
 
-## 当前状态（v0.1.3-prototype）
+## 当前状态（v0.1.4-prototype）
 
 开发机：Windows 10 家庭中文版 19045 x64。目标安装机器是 Windows 11 家庭中文版 26H2 x64
 （用户截图 build 26300.10251）；**本机验证不能替代 Win11 实机验收**。
@@ -30,6 +30,7 @@
 - **Haru（haru-sample，“官方示例”）**：官方 Cubism Web SDK 渲染，待机动作、呼吸、眨眼、
   表情、物理与全局视线跟随
 - 左键拖动、松开保存位置、启动恢复位置、右下角复位
+- 设置**不用点保存**：滑块、复选框、皮肤单选和开机自启变化后自动写盘并立即生效；状态显示“已生效”
 - 面板：5 项皮肤清单（含 2 个“模型未安装”正式绑定占位）；切换后宠物立即重载
 - 托盘图标与菜单、宠物右键菜单、开机自启、始终置顶、调试 HUD、单实例
 - JSON 设置（原子替换、Windows 占用重试）
@@ -41,6 +42,7 @@
 - 全屏应用避让、自动更新、安装包代码签名
 
 修复与验证记录：
+[v0.1.4 即时设置](docs/verification/2026-12-24-v0.1.4-live-settings.md) ·
 [v0.1.3 照片木偶](docs/verification/2026-12-24-v0.1.3-photo-puppet.md) ·
 [v0.1.2 默认大小](docs/verification/2026-12-24-v0.1.2-default-size.md) ·
 [v0.1.1 悬停消失修复](docs/verification/2026-12-24-v0.1.1-photo-skins.md) ·
@@ -95,7 +97,7 @@ F:\小红书\live2d-pet  ──junction──▶  F:\nuomi-live2d-pet
 ```
 
 请使用 `F:\nuomi-live2d-pet` 执行工具。独立 Git 仓库不修改父项目分支/历史。
-当前分支 `main`，标签 `v0.1.3-prototype`。
+当前分支 `main`，标签 `v0.1.4-prototype`。
 
 ## 开发与运行
 
@@ -128,7 +130,7 @@ pnpm tauri dev
 .\scripts\verify.ps1
 ```
 
-v0.1.3 结果：
+v0.1.4 结果：
 
 - Vitest：**31 通过**（含 puppet-motion 9、照片呼吸 3、皮肤清单 4）
 - Cargo：**14 通过**（蒙版、窗口摆放、设置持久化、皮肤白名单）
@@ -146,17 +148,18 @@ node scripts/cdp-eval.mjs "window.__NUOMI_PET__.getSnapshot()" --screenshot out.
 `forceBlink()`、`triggerReaction()`、`debugSetScale(scale)` 调试入口。
 `debug_set_cursor_override` 仅在 debug 构建接受，用于在不移动真实鼠标的情况下验证穿透、拖动和注视。
 
-## 本机测试安装包（v0.1.3）
+## 本机测试安装包（v0.1.4）
 
-有效产物在 `artifacts/v0.1.3-prototype/`，不纳入 Git 源码历史，对应源码标签 `v0.1.3-prototype`：
+有效产物在 `artifacts/v0.1.4-prototype/`，不纳入 Git 源码历史，对应源码标签 `v0.1.4-prototype`：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `Nuomi-Pet-0.1.3-prototype-x64-setup.exe` | 10,688,856 字节 | `953b37938b23a1d5b8e4a6fce1dc1c939b7351402b0d796d9fc11e0045853280` |
-| `Nuomi-Pet-0.1.3-prototype-x64-portable.zip` | 12,893,294 字节 | `d7494ee07148eeb0197f14ce596b6615fab740b5ce074f1e3d2ad1041b91ef97` |
+| `Nuomi-Pet-0.1.4-prototype-x64-setup.exe` | 10,688,206 字节 | `101c68e9bb5c7c3bd2b4e924cebe85e0cb7df0d71026078b9fa729a7129e2a0a` |
+| `Nuomi-Pet-0.1.4-prototype-x64-portable.zip` | 12,894,603 字节 | `effe7d8ac1caa1788947f5b68fd51103e11e3940f6d32a9c2b72799ed550b4d4` |
 
 安装包按当前用户安装，便携版解压即运行。**未在 Windows 11 实机安装，未签名；仅用于本阶段验证**。
-本机已验证静默安装/卸载；release 便携版快照 `ready=true, fatal=false, fps=53, skinKind=photo-puppet`。
+本机已验证静默安装/卸载；release 便携版快照 `ready=true, fatal=false, fps=53, skinKind=photo-puppet`，
+release 设置页移除保存按钮且拖动滑块后宠物与配置立即更新。
 目标机需要 x64 Windows 10/11 与 WebView2 Runtime（Windows 11 通常自带）。
 
 新配置默认缩放 60%，范围 25%–100%。本机保存的缩放为用户随后调整的 **30%**，启动时按已保存值显示；
