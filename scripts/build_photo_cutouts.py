@@ -1,11 +1,16 @@
-"""Build temporary static photo-test skins from the user's two turnaround JPGs.
+"""Build the static photo-test skins from the user's two turnaround JPGs.
 
-These are NOT Live2D models. They cut out one dog from each reference sheet,
-remove the studio/sofa background, and place the dog on a portrait transparent
-canvas matching the pet window aspect. This lets the desktop overlay be tested
-with the user's own character while layered Live2D production is pending.
+The primary dog (white coat on a cream studio background) uses U2Net's soft
+alpha, which keeps the full ear, crown and paw fluff. The cozy puppy (white coat
+on dark gray sofa fabric) combines a luminance core with the U2Net boundary and
+a luminance-aware fringe: this keeps the bright flyaway hairs while rejecting
+the gray fabric halo that a plain neural or threshold mask leaves behind.
 
-Requires: Pillow, numpy, opencv-python-headless (asset-prep only).
+These are NOT Live2D models. They are alpha cutouts placed on a portrait canvas
+matching the pet window so the user's own dog can be tested on the desktop.
+
+Requires (asset prep only): Pillow, numpy, opencv-python-headless, rembg,
+onnxruntime. The U2Net weights download once on first use.
 Run: python scripts/build_photo_cutouts.py
 """
 
@@ -15,7 +20,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
+from rembg import new_session, remove
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,19 +30,9 @@ WORK = ROOT / "references" / "work"
 OUT = ROOT / "public" / "models"
 CANVAS = (760, 1080)  # 2x the 380x540 logical pet window
 
-
-def fill_enclosed_holes(mask: np.ndarray) -> np.ndarray:
-    """Fill dark features inside the dog without filling gaps open to the border."""
-    height, width = mask.shape
-    bg = (mask == 0).astype(np.uint8)
-    padded = cv2.copyMakeBorder(bg, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=1)
-    flood_mask = np.zeros((padded.shape[0] + 2, padded.shape[1] + 2), np.uint8)
-    cv2.floodFill(padded, flood_mask, (0, 0), 2)
-    outside = padded[1:-1, 1:-1] == 2
-    holes = (mask == 0) & (~outside)
-    result = mask.copy()
-    result[holes] = 255
-    return result
+# Crops around the front-facing dog in each three-view sheet.
+PRIMARY_CROP = (0, 110, 570, 1190)
+COZY_CROP = (0, 240, 540, 980)
 
 
 def largest_component(mask: np.ndarray) -> np.ndarray:
@@ -45,16 +41,35 @@ def largest_component(mask: np.ndarray) -> np.ndarray:
     return np.where(labels == index, 255, 0).astype(np.uint8)
 
 
-def soften_and_decontaminate(
-    bgr: np.ndarray, binary_mask: np.ndarray, sigma: float
-) -> Image.Image:
-    """Feather the silhouette and pull edge colors from the nearest solid pixel.
+def fill_enclosed_holes(mask: np.ndarray) -> np.ndarray:
+    """Fill interior dark features but leave gaps open to the image border."""
+    height, width = mask.shape
+    background = (mask == 0).astype(np.uint8)
+    padded = cv2.copyMakeBorder(background, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=1)
+    flood_mask = np.zeros((padded.shape[0] + 2, padded.shape[1] + 2), np.uint8)
+    cv2.floodFill(padded, flood_mask, (0, 0), 2)
+    outside = padded[1:-1, 1:-1] == 2
+    result = mask.copy()
+    result[(mask == 0) & (~outside)] = 255
+    return result
 
-    Without color decontamination, the feather ring carries the beige/gray
-    original background and looks like a halo on a dark desktop.
+
+def luminance_coarse_mask(rgb: np.ndarray, threshold: int = 128) -> np.ndarray:
+    """Clean binary silhouette of the bright coat against the dark sofa."""
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    mask = (gray > threshold).astype(np.uint8) * 255
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    return fill_enclosed_holes(largest_component(mask))
+
+
+def nearest_core_decontaminate(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:
+    """Replace semi-transparent fringe RGB with the nearest solid fur color.
+
+    This removes the original cream/gray background color that would otherwise
+    show as a halo when the pet sits on a dark desktop wallpaper.
     """
-    alpha = cv2.GaussianBlur(binary_mask, (0, 0), sigma)
-    core = cv2.erode(binary_mask, np.ones((3, 3), np.uint8), iterations=1)
+    core = cv2.erode((alpha > 0.94).astype(np.uint8), np.ones((3, 3), np.uint8))
     _, labels = cv2.distanceTransformWithLabels(
         (core == 0).astype(np.uint8),
         cv2.DIST_L2,
@@ -67,65 +82,70 @@ def soften_and_decontaminate(
         label = int(labels[yy, xx])
         if label not in coords:
             coords[label] = (yy, xx)
-
-    clean = bgr.copy()
+    clean = rgb.copy()
     edge_y, edge_x = np.nonzero((core == 0) & (alpha > 0))
     for yy, xx in zip(edge_y.tolist(), edge_x.tolist()):
         nearest = coords.get(int(labels[yy, xx]))
         if nearest:
-            clean[yy, xx] = bgr[nearest[0], nearest[1]]
-    rgba = np.dstack([clean, alpha])
-    return Image.fromarray(cv2.cvtColor(rgba, cv2.COLOR_BGRA2RGBA))
+            clean[yy, xx] = rgb[nearest[0], nearest[1]]
+    return clean
 
 
-def cut_primary() -> Image.Image:
-    """Front-facing dog in the sweater from the first turnaround sheet."""
-    bgr = cv2.imread(str(SOURCE / "maltese-primary.jpg"))[110:1190, 0:570].copy()
-    h, w = bgr.shape[:2]
-    mask = np.full((h, w), cv2.GC_BGD, np.uint8)
-    mask[32:1050, 12:557] = cv2.GC_PR_FGD
-    # The side-view dog from the same reference sheet enters at the far right.
-    mask[420:, 535:] = cv2.GC_BGD
-    # Foreground seeds well inside the head and torso.
-    cv2.ellipse(mask, (282, 250), (115, 95), 0, 0, 360, cv2.GC_FGD, -1)
-    cv2.ellipse(mask, (280, 710), (95, 110), 0, 0, 360, cv2.GC_FGD, -1)
-    # The visible studio background between the front legs must stay background.
-    cv2.ellipse(mask, (300, 935), (30, 70), 0, 0, 360, cv2.GC_BGD, -1)
+def smoothstep(value: np.ndarray, low: float, high: float) -> np.ndarray:
+    t = np.clip((value - low) / (high - low), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
 
-    bgd = np.zeros((1, 65), np.float64)
-    fgd = np.zeros((1, 65), np.float64)
-    cv2.grabCut(bgr, mask, None, bgd, fgd, 7, cv2.GC_INIT_WITH_MASK)
-    fg = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(
-        np.uint8
+
+def primary_matte(rgb: np.ndarray, session) -> Image.Image:
+    """White dog on cream backdrop: U2Net soft alpha + colour decontamination."""
+    alpha_image = remove(Image.fromarray(rgb), session=session, alpha_matting=False)
+    alpha = np.asarray(alpha_image.getchannel("A"), dtype=np.float32) / 255.0
+    # Exclude any pixels from the side-view dog that enters at the right edge.
+    alpha[420:, 535:] = 0.0
+    alpha[alpha < 0.02] = 0.0
+    clean = nearest_core_decontaminate(rgb, alpha)
+    return Image.fromarray(
+        np.dstack([clean, (np.clip(alpha, 0, 1) * 255 + 0.5).astype(np.uint8)]), "RGBA"
     )
-    fg = fill_enclosed_holes(largest_component(fg))
-    # Remove the baked contact shadow just below the toes.
-    fg[1021:, :] = 0
-    return soften_and_decontaminate(bgr, fg, 1.1)
 
 
-def cut_cozy() -> Image.Image:
-    """Front-facing lying puppy from the second turnaround sheet."""
-    bgr = cv2.imread(str(SOURCE / "maltese-cozy.jpg"))[240:980, 0:540].copy()
-    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-    # The white coat is much brighter than the dark gray sofa. The threshold is
-    # deliberately low enough to keep shaded cream ear/neck fur.
-    mask = (gray > 128).astype(np.uint8) * 255
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
-    mask = largest_component(mask)
-    mask = fill_enclosed_holes(mask)
-    return soften_and_decontaminate(bgr, mask, 1.25)
+def cozy_matte(rgb: np.ndarray, session) -> Image.Image:
+    """White puppy on gray sofa: clean core + luminance-aware U2Net fur fringe."""
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    coarse = luminance_coarse_mask(rgb, 128)
+    core_alpha = cv2.GaussianBlur(
+        coarse.astype(np.float32) / 255.0, (0, 0), 1.25
+    )
+    neural = remove(Image.fromarray(rgb), session=session, alpha_matting=False)
+    neural_alpha = np.asarray(neural.getchannel("A"), dtype=np.float32) / 255.0
+    # Bright hairs near the silhouette become partial alpha; dark sofa pixels in
+    # the same zone get zero weight, so no rectangular gray halo survives.
+    fringe_weight = smoothstep(gray, 120.0, 190.0)
+    near = (
+        cv2.dilate(coarse, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (29, 29))).astype(
+            np.float32
+        )
+        / 255.0
+    )
+    alpha = np.maximum(core_alpha, neural_alpha * fringe_weight * near)
+    alpha[alpha < 0.02] = 0.0
+    clean = nearest_core_decontaminate(rgb, alpha)
+    return Image.fromarray(
+        np.dstack([clean, (np.clip(alpha, 0, 1) * 255 + 0.5).astype(np.uint8)]), "RGBA"
+    )
 
 
-def on_checker(image: Image.Image) -> Image.Image:
-    w, h = image.size
-    yy, xx = np.indices((h, w))
-    checker = ((xx // 24 + yy // 24) % 2) == 0
-    canvas = np.zeros((h, w, 3), np.uint8)
-    canvas[checker] = (219, 213, 205)
-    canvas[~checker] = (170, 164, 158)
-    backdrop = Image.fromarray(canvas).convert("RGBA")
+def checker_preview(image: Image.Image, background: tuple[int, int, int]) -> Image.Image:
+    if background == "checker":
+        w, h = image.size
+        yy, xx = np.indices((h, w))
+        cells = ((xx // 24 + yy // 24) % 2) == 0
+        canvas = np.zeros((h, w, 3), np.uint8)
+        canvas[cells] = (219, 213, 205)
+        canvas[~cells] = (170, 164, 158)
+        backdrop = Image.fromarray(canvas).convert("RGBA")
+    else:
+        backdrop = Image.new("RGBA", image.size, background + (255,))
     backdrop.alpha_composite(image)
     return backdrop.convert("RGB")
 
@@ -147,17 +167,27 @@ def place_on_window_canvas(cutout: Image.Image, skin: str) -> Image.Image:
 
 def main() -> None:
     WORK.mkdir(parents=True, exist_ok=True)
-    for skin, cutout in (("primary", cut_primary()), ("cozy", cut_cozy())):
+    session = new_session("u2net")
+    for skin, crop, matte in (
+        ("primary", PRIMARY_CROP, primary_matte),
+        ("cozy", COZY_CROP, cozy_matte),
+    ):
+        rgb = np.asarray(
+            Image.open(SOURCE / f"maltese-{skin}.jpg").convert("RGB").crop(crop)
+        )
+        cutout = matte(rgb, session)
+        cutout.save(WORK / f"photo-{skin}-cutout.png")
+        checker_preview(cutout, "checker").save(WORK / f"photo-{skin}-checker.png")
+        checker_preview(cutout, (38, 34, 32)).save(WORK / f"photo-{skin}-dark.png")
+        composed = place_on_window_canvas(cutout, skin)
         folder = OUT / f"photo-{skin}"
         folder.mkdir(parents=True, exist_ok=True)
-        cutout.save(WORK / f"photo-{skin}-cutout.png")
-        on_checker(cutout).save(WORK / f"photo-{skin}-checker.png")
-        composed = place_on_window_canvas(cutout, skin)
         composed.save(folder / "dog.png")
-        bbox = composed.getchannel("A").getbbox()
-        print(f"photo-{skin}: canvas={composed.size} bbox={bbox}")
+        print(
+            f"photo-{skin}: crop={cutout.size} canvas={composed.size} "
+            f"bbox={composed.getchannel('A').getbbox()}"
+        )
 
 
 if __name__ == "__main__":
     main()
-

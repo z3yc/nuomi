@@ -3,6 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 
 import { PetStage, type StageFrame } from './live2d/petstage';
 import { PhotoStage } from './photo-stage';
+import { PhotoPuppetStage } from './photo-puppet-stage';
 import { chooseBubble, type BubbleKind } from './pet-core/bubble';
 import { computeGaze, type GazeTarget } from './pet-core/gaze';
 import type { CursorEvent, PetSettings } from './pet-settings';
@@ -229,7 +230,12 @@ async function boot(): Promise<void> {
     const initialSettings = await invoke<PetSettings>('get_settings');
     applySettings(initialSettings);
     const skin = getInstalledSkin(initialSettings.skinId);
-    if (skin.kind === 'photo-test') {
+    if (skin.kind === 'photo-puppet') {
+      if (!skin.puppetManifest) throw new Error(`2.5D 皮肤 ${skin.id} 缺少 puppet 清单。`);
+      const puppetStage = new PhotoPuppetStage();
+      await puppetStage.initialize(stageHost, skin.puppetManifest);
+      stage = puppetStage;
+    } else if (skin.kind === 'photo-test') {
       if (!skin.imagePath) throw new Error(`照片测试皮肤 ${skin.id} 缺少图片路径。`);
       const photoStage = new PhotoStage();
       await photoStage.initialize(stageHost, skin.imagePath);
@@ -274,9 +280,13 @@ async function boot(): Promise<void> {
         maskLastError,
         cursor: lastCursor,
         gaze: lastGaze,
-        bubble: bubble.classList.contains('visible') ? bubble.textContent : null
+        bubble: bubble.classList.contains('visible') ? bubble.textContent : null,
+        puppet: stage?.getDebugState?.() ?? null
       }),
-      canvasDataUrl: () => stage?.getCanvas()?.toDataURL('image/png') ?? null
+      canvasDataUrl: () => stage?.getCanvas()?.toDataURL('image/png') ?? null,
+      forceBlink: () => stage?.forceBlink?.(),
+      triggerReaction: () => stage?.triggerReaction?.(),
+      debugSetScale: (scale: number) => stage?.setScale(scale)
     };
   } catch (error) {
     showFatal(error);

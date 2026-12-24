@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.3-prototype — 2026-12-24
+
+### Added
+
+- The primary standing dog is now a layered **2.5D photo puppet** (still not a
+  Live2D `.moc3`): automatic blink, smoothed eye/head gaze tracking, gentle
+  breathing/body sway, ear movement through the head layer, and a click
+  hop/wiggle reaction. Skin tag is now “2.5D 可动”.
+- `scripts/build_photo_puppet.py` generates base/head/eye layers and
+  `puppet/puppet.json`; rest-pose reconstruction error is ~0.00013 premult RGB.
+- `scripts/requirements-assets.txt` and fur-quality documentation.
+
+### Changed
+
+- Fur matting rebuilt: the standing dog now uses U2Net soft alpha with full ear
+  tips and color decontamination; the cozy dog combines a clean luminance core
+  with a luminance-weighted U2Net fur fringe to remove the gray sofa halo.
+- Settings skin help/footer updated for the puppet/static/Live2D distinctions.
+
 ## 0.1.2-prototype — 2026-12-24
 
 ### Changed

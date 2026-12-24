@@ -1,7 +1,7 @@
 import type { GazeCalibration } from './pet-core/gaze';
 import { HARU_GAZE } from './pet-core/gaze';
 
-export type SkinKind = 'live2d' | 'photo-test';
+export type SkinKind = 'live2d' | 'photo-test' | 'photo-puppet';
 
 export interface SkinDefinition {
   id: string;
@@ -16,6 +16,8 @@ export interface SkinDefinition {
   gaze?: GazeCalibration;
   /** Static photo-test skins; image is a transparent 760x1080 canvas. */
   imagePath?: string;
+  /** Layered 2.5D photo-puppet manifest. */
+  puppetManifest?: string;
 }
 
 export const DEFAULT_SKIN_ID = 'photo-primary';
@@ -31,11 +33,12 @@ export const SKINS: readonly SkinDefinition[] = [
   {
     id: 'photo-primary',
     name: '穿衣站立小狗',
-    description: '照片测试 · 用第一张正面照直接抠图，验证透明窗口和鼠标交互；不是 Live2D。',
+    description: '2.5D 照片木偶 · 眨眼、眼神跟随、头部轻摆和点击反应；不是 Live2D 导出模型。',
     status: 'installed',
-    kind: 'photo-test',
-    tag: '照片测试',
-    imagePath: '/models/photo-primary/dog.png'
+    kind: 'photo-puppet',
+    tag: '2.5D 可动',
+    imagePath: '/models/photo-primary/dog.png',
+    puppetManifest: '/models/photo-primary/puppet/puppet.json'
   },
   {
     id: 'photo-cozy',
@@ -81,4 +84,3 @@ export function getInstalledSkin(id: string | undefined): SkinDefinition {
     SKINS.find(skin => skin.id === DEFAULT_SKIN_ID)!
   );
 }
-

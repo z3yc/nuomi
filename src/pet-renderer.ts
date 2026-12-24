@@ -9,5 +9,8 @@ export interface PetRenderer {
   getCanvas(): HTMLCanvasElement | null;
   tapAt(clientX: number, clientY: number, dpr?: number): TapArea;
   dispose(): void;
+  /** Debug/test hooks; implemented by the 2.5D photo puppet. */
+  forceBlink?(): void;
+  triggerReaction?(): void;
+  getDebugState?(): Record<string, unknown>;
 }
-

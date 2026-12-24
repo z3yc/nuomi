@@ -1,83 +1,103 @@
 # 糯米桌宠 · Windows 桌面宠物技术样机
 
-一个使用 **Tauri 2 + 官方 Live2D Cubism SDK for Web** 的 Windows 透明桌面宠物样机。
+基于 **Tauri 2 + 官方 Live2D Cubism SDK for Web + Canvas 2D** 的 Windows 透明桌面宠物样机。
 
-当前默认显示**由第一张参考 JPG 直接抠图的穿衣小狗照片测试皮肤**，先用来验证桌宠窗口与鼠标交互。
-`Haru` 官方 Live2D 样例仍保留在设置里，用于验证呼吸、眨眼、视线跟随、物理等 Live2D 能力。
+当前主皮肤 **穿衣站立小狗** 是用用户第一张参考 JPG 制作的 **2.5D 照片木偶**：会眨眼、
+眼球/头部跟随鼠标、轻微呼吸与摆动、耳朵随头部轻摆，点击会跳一下并显示气泡。
+它仍然不是 `.moc3`；`Haru` 官方 Live2D 样例保留在设置里用于验证 Live2D 能力，
+第二张 JPG 抠出的趴卧小狗作为静态备用测试皮肤。
 
-![两个照片测试皮肤：第一张与第二张参考 JPG 抠图](docs/evidence/photo-test-preview.png)
+![2.5D 照片小狗：睁眼跟随与眨眼](docs/evidence/puppet-preview.png)
 
-> 上图是两个真实渲染的透明帧合成到演示背景上的预览，**不是 Live2D 绑定模型，也不是整屏截图**。
-> 原始透明帧见 [`photo-primary-alpha.png`](docs/evidence/photo-primary-alpha.png)、
-> [`photo-cozy-alpha.png`](docs/evidence/photo-cozy-alpha.png)，设置页见
-> [`settings.png`](docs/evidence/settings.png)。
+> 上图是真实 Canvas 透明帧合成到演示背景上的预览，不是整屏截图。
+> 毛发抠图对比见 [`photo-test-preview.png`](docs/evidence/photo-test-preview.png)，
+> 设置页见 [`settings.png`](docs/evidence/settings.png)。
 
-## 当前状态（v0.1.2-prototype）
+## 当前状态（v0.1.3-prototype）
 
 开发机：Windows 10 家庭中文版 19045 x64。目标安装机器是 Windows 11 家庭中文版 26H2 x64
-（用户截图中的 build 26300.10251）；**本机验证不能替代 Win11 实机验收**。
+（用户截图 build 26300.10251）；**本机验证不能替代 Win11 实机验收**。
 
-已经实现并验证：
+已实现并验证：
 
-- 透明、无边框、置顶、不显示在任务栏的宠物窗口
-- **两张参考图的照片测试皮肤**：`photo-primary`（穿衣站立小狗，默认）与 `photo-cozy`（趴卧小狗，
-  备用）；透明抠图，带轻微呼吸和上下浮动
-- `haru-sample`：官方 Cubism Web SDK 渲染，待机动作、呼吸、自动眨眼、表情、物理、全局视线跟随
-- 按当前帧 alpha 判断命中：透明处穿透，角色身体上可点击；**仅切换顶层窗口的穿透样式，WebView2
-  子窗口保持透明样式**（修复 v0.1.0 鼠标移到角色上后角色消失的问题）
+- 透明、无边框、置顶、不显示在任务栏的宠物窗口；默认大小 **60%**，设置范围 **25%–100%**
+- **2.5D 照片木偶（photo-primary，默认，标签“2.5D 可动”）**
+  - 自然眨眼：自动间隔 2.6–5.3 秒、180ms；中段闭眼弧线，无眼球残影
+  - 眼球随全局光标平滑移动，头部绕颈部枢轴倾斜/轻移；耳朵随头部层轻摆
+  - 呼吸、低频身体摆动；点击后上跳并晃动头部，沿用“好舒服呀！”气泡
+  - 精确透明轮廓：鼠标在透明处穿透，在狗身上交互（v0.1.1 修复继续有效）
+- **趴卧小狗（photo-cozy，“照片测试”）**：精细毛发抠图、静态照片 + 轻微呼吸/上下浮动
+- **Haru（haru-sample，“官方示例”）**：官方 Cubism Web SDK 渲染，待机动作、呼吸、眨眼、
+  表情、物理与全局视线跟随
 - 左键拖动、松开保存位置、启动恢复位置、右下角复位
-- 左键点击气泡反馈；Haru 额外触发官方表情/动作。照片测试皮肤不伪造眨眼/视线/表情
-- 托盘图标与菜单、宠物右键菜单命令
-- 设置页：宠物大小 **25%–100%，默认 60%**；始终置顶、开机自启、调试信息、5 项皮肤清单；切换皮肤后即时重载
-- 皮肤状态：两个照片测试 + Haru 为“已安装”；两个正式绑定条目为“模型未安装”占位
-- JSON 设置保存（临时文件原子替换、Windows 短暂占用重试）、单实例、退出清理
+- 面板：5 项皮肤清单（含 2 个“模型未安装”正式绑定占位）；切换后宠物立即重载
+- 托盘图标与菜单、宠物右键菜单、开机自启、始终置顶、调试 HUD、单实例
+- JSON 设置（原子替换、Windows 占用重试）
 
 尚未就绪：
 
 - 两套贵宾犬的正式分层 PSD、Cubism 绑定和 `.moc3`
-- Windows 11 目标机安装/运行复验；修复后的真实物理鼠标操作复验
+- Windows 11 26H2 目标机安装/运行复验；真实物理鼠标的最终观感复验
 - 全屏应用避让、自动更新、安装包代码签名
 
-本次修复的根因、复现证据和验收见
-[`docs/verification/2026-12-24-v0.1.1-photo-skins.md`](docs/verification/2026-12-24-v0.1.1-photo-skins.md)；
-大小调整与最终 v0.1.2 验收见
-[`docs/verification/2026-12-24-v0.1.2-default-size.md`](docs/verification/2026-12-24-v0.1.2-default-size.md)；
-首版本机验证归档见
-[`docs/verification/2026-12-24-local-runtime.md`](docs/verification/2026-12-24-local-runtime.md)。
+修复与验证记录：
+[v0.1.3 照片木偶](docs/verification/2026-12-24-v0.1.3-photo-puppet.md) ·
+[v0.1.2 默认大小](docs/verification/2026-12-24-v0.1.2-default-size.md) ·
+[v0.1.1 悬停消失修复](docs/verification/2026-12-24-v0.1.1-photo-skins.md) ·
+[首版本机验证](docs/verification/2026-12-24-local-runtime.md)。
 
-## 照片测试皮肤（直接从 JPG）
+## 精细毛发抠图
 
-用户提供的两张原始 JPG 保存在 [`references/source/`](references/source/)。[`scripts/build_photo_cutouts.py`](scripts/build_photo_cutouts.py)
-使用 GrabCut、亮度阈值、边缘羽化和背景色去污染，裁出正面小狗并生成：
+原图在 [`references/source/`](references/source/)：第一张 `maltese-primary.jpg`（1920×1280）、
+第二张 `maltese-cozy.jpg`（1722×1280）。[`scripts/build_photo_cutouts.py`](scripts/build_photo_cutouts.py)
+重新生成两个透明素材：
 
-- [`public/models/photo-primary/dog.png`](public/models/photo-primary/dog.png)
-- [`public/models/photo-cozy/dog.png`](public/models/photo-cozy/dog.png)
+- **穿衣站立小狗**：`rembg` U2Net 连续软 alpha，保留完整耳缘、头顶和脚边绒毛；
+  再用最近实心前景色替换半透明边缘颜色，消除奶白背景光晕。
+- **趴卧小狗**：亮度核心 + U2Net 边界 + 亮度权重绒毛边（轮廓外 14px 内只保留比沙发亮的毛尖），
+  再做背景色去污染，减少灰沙发光晕并保留蓬松毛尖。
 
-[`src/photo-stage.ts`](src/photo-stage.ts) 在 2D canvas 上绘制这些透明 PNG，加入很轻的呼吸与上下浮动，
-复用同一套 alpha 穿透、点击、拖动、气泡逻辑。它们是**静态照片测试皮肤，不是 Live2D 模型**：
-不做眨眼、眼神跟随或表情，三视图的侧面/背面也不会旋转。正式 Live2D 仍需要分层原画与
-Cubism Editor 绑定。
-
-抠图脚本的 Python 依赖为 Pillow、numpy、opencv-python-headless，只在生成素材时需要：
+对比图：[`docs/evidence/photo-test-preview.png`](docs/evidence/photo-test-preview.png)。
+纯色/棋盘格工作预览在 `references/work/`（不进 Git）。
+素材准备依赖见 [`scripts/requirements-assets.txt`](scripts/requirements-assets.txt)（仅生成素材时需要，
+不是运行时依赖）；首次运行 U2Net 会下载模型权重。
 
 ```powershell
+python -m pip install -r scripts/requirements-assets.txt
 python scripts/build_photo_cutouts.py
+python scripts/build_photo_puppet.py
 ```
+
+## 2.5D 照片木偶结构
+
+[`scripts/build_photo_puppet.py`](scripts/build_photo_puppet.py) 从精细 cutout 生成
+`public/models/photo-primary/puppet/`：
+
+- `base.png`：身体/毛衣/围巾 + 领口 8px 重叠带
+- `head.png`：头/耳朵/围巾上缘；原始眼睛用周围毛色修补成眼窝
+- `eye-left.png`、`eye-right.png`：原照片眼睛加羽化椭圆的软边层
+- `puppet.json`：颈部枢轴 (386,435)、眼睛裁切框与下眼睑参考线
+
+静止时 head+eye 层与 base 层重建原始 cutout 的预乘 RGB 平均绝对误差为 `0.00013`。
+[`src/photo-puppet-stage.ts`](src/photo-puppet-stage.ts) 每帧在离屏 Canvas 合成头和眼睛，
+再以颈部枢轴旋转/平移头部；身体和头部一起做呼吸、摆动、点击上跳。运动参数集中在
+[`src/pet-core/puppet-motion.ts`](src/pet-core/puppet-motion.ts)，有 9 项单元测试。
+
+木偶不是 Live2D 导出模型，不含 `.moc3`、网格绑定或 Live2D 物理；正式 Live2D 仍需要分层原画和
+Cubism Editor 绑定。
 
 ## 仓库位置与版本管理
 
-`windres` 无法读取含中文字符的路径，因此仓库实际位于纯英文路径，工作区入口为目录联接：
+`windres` 无法读取含中文的路径，因此实际仓库在纯英文路径，工作区入口是目录联接：
 
 ```text
 F:\小红书\live2d-pet  ──junction──▶  F:\nuomi-live2d-pet
 ```
 
-请使用 `F:\nuomi-live2d-pet` 运行命令行工具。独立 Git 仓库不会修改父项目
-`F:\小红书` 的分支、暂存区或历史。当前分支 `main`，标签 `v0.1.2-prototype`。
+请使用 `F:\nuomi-live2d-pet` 执行工具。独立 Git 仓库不修改父项目分支/历史。
+当前分支 `main`，标签 `v0.1.3-prototype`。
 
 ## 开发与运行
-
-当前机器工具链：
 
 | 工具 | 版本/位置 |
 |---|---|
@@ -94,27 +114,27 @@ pnpm install
 pnpm tauri dev
 ```
 
-`scripts/env.ps1` 只在当前 PowerShell 进程中调整 PATH 和 Cargo 输出目录，不改系统环境变量。
-配置保存在 `%APPDATA%\com.nuomipet.desktop\settings.json`。
+`scripts/env.ps1` 只在当前 PowerShell 进程调整 PATH 和 Cargo 输出目录；配置保存在
+`%APPDATA%\com.nuomipet.desktop\settings.json`。
 
-> 本机没有 VS C++ Build Tools，所以当前用 GNU 工具链构建；链接时有
-> `multiple non-default manifests` 警告。正式发行建议在 Windows 11 用 Rust MSVC +
-> Visual Studio Build Tools 重建并复验 DPI manifest。
+> 本机没有 VS C++ Build Tools，当前使用 GNU 工具链；链接时有
+> `multiple non-default manifests` 警告。正式发行建议在 Windows 11 用 Rust MSVC + Visual Studio
+> Build Tools 重建并复验 DPI manifest。
 
-### 测试与检查
+### 测试
 
 ```powershell
 . .\scripts\env.ps1
 .\scripts\verify.ps1
 ```
 
-该脚本执行 `pnpm test`、`pnpm typecheck`、`cargo test`、`pnpm build`。v0.1.2 最新结果：
+v0.1.3 结果：
 
-- Vitest：22 个测试通过（视线、命中、气泡、皮肤清单、照片呼吸曲线）
-- Cargo：14 个测试通过（蒙版采样、窗口摆放、设置校验与持久化、皮肤白名单）
-- TypeScript 类型检查通过；Vite 生产构建通过（含 `index.html` 与 `settings.html`）
+- Vitest：**31 通过**（含 puppet-motion 9、照片呼吸 3、皮肤清单 4）
+- Cargo：**14 通过**（蒙版、窗口摆放、设置持久化、皮肤白名单）
+- `pnpm typecheck` 通过；`pnpm build` 通过（`index.html`、`settings.html`）
 
-### 调试与运行时探针
+### 调试与探针
 
 ```powershell
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222 --remote-allow-origins=*'
@@ -122,76 +142,72 @@ pnpm tauri dev
 node scripts/cdp-eval.mjs "window.__NUOMI_PET__.getSnapshot()" --screenshot out.png --transparent
 ```
 
-`getSnapshot()` 返回就绪、FPS、缩放、蒙版覆盖点、全局光标、视线目标、当前皮肤与气泡状态。
-`debug_set_cursor_override` 仅在 debug 构建生效，用来在不移动真实系统鼠标的情况下测试穿透、拖动；
-release 构建会拒绝该调用。真实鼠标交互仍需人工复验。
+`getSnapshot()` 返回就绪、FPS、缩放、蒙版、光标、皮肤、`puppet` 状态。`__NUOMI_PET__` 还提供
+`forceBlink()`、`triggerReaction()`、`debugSetScale(scale)` 调试入口。
+`debug_set_cursor_override` 仅在 debug 构建接受，用于在不移动真实鼠标的情况下验证穿透、拖动和注视。
 
-## 本机测试安装包
+## 本机测试安装包（v0.1.3）
 
-当前有效产物在 `artifacts/v0.1.2-prototype/`，**不纳入 Git 源码历史**，对应源码标签
-`v0.1.2-prototype`。旧版安装包已被取代，不要继续使用。
+有效产物在 `artifacts/v0.1.3-prototype/`，不纳入 Git 源码历史，对应源码标签 `v0.1.3-prototype`：
 
-| 文件 | 说明 |
-|---|---|
-| `Nuomi-Pet-0.1.2-prototype-x64-setup.exe` | Windows x64 NSIS 安装包，按当前用户安装 |
-| `Nuomi-Pet-0.1.2-prototype-x64-portable.zip` | 解压后直接运行 `nuomi-pet.exe` 的便携版 |
-| `SHA256SUMS.txt` | 上述两个文件的 SHA-256 |
+| 文件 | 大小 | SHA-256 |
+|---|---|---|
+| `Nuomi-Pet-0.1.3-prototype-x64-setup.exe` | 10,688,856 字节 | `953b37938b23a1d5b8e4a6fce1dc1c939b7351402b0d796d9fc11e0045853280` |
+| `Nuomi-Pet-0.1.3-prototype-x64-portable.zip` | 12,893,294 字节 | `d7494ee07148eeb0197f14ce596b6615fab740b5ce074f1e3d2ad1041b91ef97` |
 
-**安装包未在 Windows 11 实机安装，且未签名，仅用于本阶段验证；正式分发前请重新构建并检查代码签名。**
-目标机运行需要 x64 Windows 10/11 与 WebView2 Runtime（Windows 11 通常已自带）。当前本机没有留下
-已安装应用，最新配置为 `photo-primary`、scale=0.6、alwaysOnTop=true、autoStart=false、debug=false。
+安装包按当前用户安装，便携版解压即运行。**未在 Windows 11 实机安装，未签名；仅用于本阶段验证**。
+本机已验证静默安装/卸载；release 便携版快照 `ready=true, fatal=false, fps=53, skinKind=photo-puppet`。
+目标机需要 x64 Windows 10/11 与 WebView2 Runtime（Windows 11 通常自带）。
 
-## 正式皮肤接入清单
+新配置默认缩放 60%，范围 25%–100%。本机保存的缩放为用户随后调整的 **30%**，启动时按已保存值显示；
+安装验证后本机未留下已安装应用。
 
-运行时由 [`src/skins.ts`](src/skins.ts) 的 `SKINS` 清单决定皮肤。正式模型到位后：
+## 正式 Live2D 皮肤接入清单
 
-1. 将导出的模型目录放入 `public/models/<skin-id>/`，包含 `.moc3`、`.model3.json`、贴图、
-   `.physics3.json`、`.cdi3.json`、动作与表情。
-2. 在 `SKINS` 把对应“正式绑定”条目的 `status` 改为 `installed`，补全 `modelDir`、`modelJson`、
-   `gaze`（脸部锚点与视线跟随范围），并移除对应照片测试条目或保留为对比。
-3. 按模型参数表核对 `ParamEyeBallX/Y`、`ParamAngleX/Y/Z`、`ParamBodyAngleX`。目前
-   `src/live2d/lapplive2dmanager.ts` 按 Haru 的 Head / Body 命中区和 Idle / TapBody 动作组调用，
-   正式模型应在清单增加动作能力声明后适配，不能假设动作组名相同。
-4. 更新 `THIRD_PARTY_NOTICES.md`，确认角色、参考图片与 Live2D 授权。若仍保留 Haru，需保留样例声明。
+运行时由 [`src/skins.ts`](src/skins.ts) 的 `SKINS` 决定。正式模型到位后：
 
-第二套趴卧小狗是独立皮肤，不替换主形态贴图；不要求具备站立/拖动动作。三视图本身不能直接转出
-`.moc3`，仍需正面分层原画和 Cubism 绑定。
+1. 模型放入 `public/models/<skin-id>/`：`.moc3`、`.model3.json`、贴图、`.physics3.json`、
+   `.cdi3.json`、动作、表情。
+2. 在 `SKINS` 将对应正式绑定条目的 `status` 改为 `installed`，补全 `modelDir`、`modelJson`、`gaze`；
+   照片木偶可保留为对照，或改回 `photo-test` 静态条目。
+3. 按模型参数表核对 `ParamEyeBallX/Y`、`ParamAngleX/Y/Z`、`ParamBodyAngleX`。当前
+   `src/live2d/lapplive2dmanager.ts` 使用 Haru 的 Head/Body 命中区和 Idle/TapBody 动作组，
+   正式模型需要按清单增加动作能力声明。
+4. 更新 `THIRD_PARTY_NOTICES.md`，确认参考图片、角色和 Live2D 授权。三视图本身不能直接生成 `.moc3`。
 
 ## 目录结构
 
 ```text
 src/
-  main.ts                 透明舞台、蒙版发布、指针交互、气泡
-  photo-stage.ts          静态照片测试皮肤渲染器
-  pet-renderer.ts         Live2D / 照片测试共用接口
-  settings-main.ts        设置窗口
-  skins.ts                皮肤清单（默认 photo-primary）
-  pet-core/               纯逻辑：视线、命中、气泡、照片呼吸（含测试）
-  live2d/                 官方 SDK 的模型加载与渲染适配
-  vendor/cubism-framework 官方 Cubism SDK for Web 5-r.5 框架源码
-src-tauri/
-  src/overlay.rs          Win32 全局光标、穿透、拖动、窗口样式
-  src/overlay_logic.rs    纯几何与蒙版采样（含测试）
-  src/settings.rs         设置校验、JSON 持久化（含测试）
-  src/tray.rs             托盘与菜单事件
-  src/main.rs             应用入口、命令、菜单、设置窗口、自启动
-public/
-  core/                   官方 Cubism Core 5-r.5 + 类型声明 + 许可
-  models/Haru/            官方样例 Haru（仅验证）
-  models/photo-primary/   第一张参考 JPG 的透明抠图
-  models/photo-cozy/      第二张参考 JPG 的透明抠图
-  shaders/WebGL/          官方 shader
-references/source/        用户的两张原始 JPG
-scripts/                  env、verify、CDP 调试、图标、抠图脚本
-docs/                     设计、计划、证据与复验记录
+  main.ts                  透明舞台、蒙版发布、指针交互、气泡
+  photo-puppet-stage.ts    2.5D 照片木偶渲染器（base/head/eyes、眨眼、注视、点击反应）
+  photo-stage.ts           静态照片备用渲染器
+  pet-renderer.ts          共用接口
+  skins.ts                 皮肤清单（默认 photo-primary）
+  pet-core/                纯逻辑：视线、命中、气泡、照片呼吸、puppet-motion（含测试）
+  live2d/                  官方 SDK 加载与渲染适配
+  vendor/cubism-framework  官方 Cubism SDK for Web 5-r.5 源码
+src-tauri/src/
+  overlay.rs               Win32 全局光标、穿透、拖动、窗口样式
+  overlay_logic.rs         蒙版/窗口摆放纯逻辑
+  settings.rs              设置校验、JSON 持久化
+  tray.rs / main.rs        托盘、菜单、窗口、自启动、命令
+public/models/
+  Haru/                    官方样例 Haru（仅验证）
+  photo-primary/           dog.png + puppet/（base/head/eyes/puppet.json）
+  photo-cozy/dog.png       第二张参考图的精细抠图
+public/core/, shaders/      官方 Cubism Core 5-r.5 与 shader
+references/source/          用户的两张原始 JPG
+scripts/                    env、verify、CDP 调试、图标、抠图、木偶分层脚本
+docs/                       设计、计划、证据与验证记录
 ```
 
 ## 许可
 
 - Live2D Cubism SDK for Web 5-r.5：`licenses/CubismSdkForWeb-5-r.5-LICENSE.md`、
   `licenses/CubismCore-LICENSE.md`、`src/vendor/cubism-framework/LICENSE.md`。
-- Haru 样例数据：见 `THIRD_PARTY_NOTICES.md`；**仅用于开发验证**。Live2D 发布许可例外、Expandable
-  Application 等以 <https://www.live2d.com/en/sdk/license/> 为准。
-- 两张贵宾犬参考图由用户提供并仅用于本机测试抠图；正式发行前确认图片与角色改编使用权。
+- Haru 样例数据：见 `THIRD_PARTY_NOTICES.md`；**仅用于开发验证**。发布许可例外与
+  Expandable Application 等以 <https://www.live2d.com/en/sdk/license/> 为准。
+- 两张贵宾犬参考图由用户提供并用于本机测试抠图/木偶；正式发行前确认图片与角色改编使用权。
 
 本项目是技术样机，不是 Live2D Inc. 的官方产品或背书项目。

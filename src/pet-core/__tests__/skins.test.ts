@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SKIN_ID, getInstalledSkin, SKINS } from '../../skins';
 
 describe('skin manifest photo-test entries', () => {
-  it('uses the primary dog photo as the default test skin', () => {
+  it('uses the primary dog as the default 2.5D photo-puppet skin', () => {
     expect(DEFAULT_SKIN_ID).toBe('photo-primary');
     expect(getInstalledSkin(undefined)).toMatchObject({
       id: 'photo-primary',
-      kind: 'photo-test',
+      kind: 'photo-puppet',
       status: 'installed',
-      imagePath: '/models/photo-primary/dog.png'
+      imagePath: '/models/photo-primary/dog.png',
+      puppetManifest: '/models/photo-primary/puppet/puppet.json'
     });
   });
 
@@ -38,4 +39,3 @@ describe('skin manifest photo-test entries', () => {
     ]);
   });
 });
-

@@ -1,0 +1,7 @@
+# Asset-preparation only; not runtime dependencies of the Tauri app.
+Pillow>=11
+numpy>=2
+opencv-python-headless>=4.10
+rembg>=2.0
+onnxruntime>=1.20
+
