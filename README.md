@@ -73,6 +73,28 @@ pnpm tauri dev
 > `multiple non-default manifests` 警告；应用在本机运行正常，但正式发行建议在
 > Windows 11 上用 Rust MSVC + Visual Studio Build Tools 重新构建并复验 DPI manifest。
 
+## 本机测试安装包
+
+已在本机完成 `release` 构建和 NSIS 打包（2026-12-24）。产物在 `artifacts/v0.1.0-prototype/`，
+**不纳入 Git 源码历史**，随源码标签 `v0.1.0-prototype` 一起交付：
+
+| 文件 | 大小 | 用途 |
+|---|---|---|
+| `Nuomi-Pet-0.1.0-prototype-x64-setup.exe` | 8,684,410 字节（8.28 MiB） | Windows x64 NSIS 安装包，按当前用户安装 |
+| `Nuomi-Pet-0.1.0-prototype-x64-portable.zip` | 10,838,251 字节 | 解压后直接运行 `nuomi-pet.exe` 的便携版 |
+| `SHA256SUMS.txt` | — | 上述两文件的 SHA-256 |
+
+安装包 SHA-256：`51040e601502cc9b6501b7734707511bd9a6e7bdc6f0defebd5716279461ff46`。
+
+本机已完成：安装包静默安装到 `%LOCALAPPDATA%\糯米桌宠` 并登记卸载项，随后静默卸载，安装目录和卸载
+注册项已清理；最终重建的便携版 release exe 启动后经 WebView2 远程调试确认 `ready=true, fatal=false`、
+`fps=53`、`maskSolidCells=945`、`scale=1`、`debug=false`，模型显示和蒙版更新正常。
+**该安装包未在 Windows 11 实机安装，未签名，仅用于本阶段验证；正式分发前请重新构建并
+检查代码签名。** 目标机运行需要 x64 Windows 10/11 与 WebView2 Runtime（Windows 11 通常已自带）。
+
+安装/卸载测试没有留下已安装应用；当前测试配置仍位于
+`%APPDATA%\com.nuomipet.desktop\settings.json`，为默认干净状态。再次安装可用安装包，或直接解压便携版。
+
 ### 自动化测试与检查
 
 ```powershell
@@ -153,4 +175,3 @@ docs/                     设计、计划、证据与复验说明
   <https://www.live2d.com/en/sdk/license/> 为准。正式发行前须重新核对。
 
 本项目是技术样机，不是 Live2D Inc. 的官方产品或背书项目。
-

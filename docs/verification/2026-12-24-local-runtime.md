@@ -41,6 +41,27 @@
 1.64%（按 16 个逻辑核占整机比例计，约 26% 的单核），Working Set 合计约 468.9 MB，Private 合计约
 302.8 MB。这是包含共享内存重复计数的粗略值，不是性能验收结论；常驻内存偏高主要来自 WebView2。
 
+## Release 构建与安装包
+
+- `pnpm tauri build --target x86_64-pc-windows-gnu` 退出码 0；首次 release 编译约 3 分 53 秒，
+  格式化完成后的最终重建为增量编译约 47 秒。
+- NSIS 安装包：`糯米桌宠_0.1.0_x64-setup.exe`，最终 8,684,410 字节；归档到
+  `artifacts/v0.1.0-prototype/Nuomi-Pet-0.1.0-prototype-x64-setup.exe`（SHA-256
+  `51040e601502cc9b6501b7734707511bd9a6e7bdc6f0defebd5716279461ff46`）。
+- 便携版归档 `Nuomi-Pet-0.1.0-prototype-x64-portable.zip` 最终 10,838,251 字节（包含
+  `nuomi-pet.exe` 29,744,818 字节与 `WebView2Loader.dll` 160,880 字节）。
+- 运行最终归档中的 release exe：CDP 页面地址为 `http://tauri.localhost/`，快照 `ready=true,
+  fatal=false, fps=53, maskSolidCells=945, scale=1, debug=false`；更早一次运行确认窗口样式为
+  `0x80c01b8`（透明/分层/置顶/工具栏/不激活
+  样式齐全）。release 中调试光标入口不再可用。
+- release 同样做 8 秒资源观察：合计 CPU 平均 1.84%（16 逻辑核占整机）、Working Set 470.1 MB、
+  Private 323.5 MB；与 debug 接近，主要开销来自 WebView2 进程组。
+- 静默安装 `...setup.exe /S` 退出码 0，安装位置为 `%LOCALAPPDATA%\糯米桌宠`，存在
+  `nuomi-pet.exe`、`WebView2Loader.dll`、`uninstall.exe`，卸载注册表项 DisplayVersion=0.1.0；
+  随后 `uninstall.exe /S` 退出码 0，安装目录与卸载项均已移除。
+- 本机没有在安装后的副本上再次成功执行 CDP 快照读取（测试命令工作目录问题），但同一构建的
+  release 便携版已完成上面的就绪验证。
+
 ## 未完成或未证明
 
 - **没有在本机实际用物理鼠标操作**：CUA 访问新应用时审批超时，不能把未获得授权的桌面截图或合成输入当作
@@ -54,4 +75,3 @@
 - **GNU 构建 manifest 警告**未消除；正式发行前建议 MSVC 重新构建并做目标机 DPI 测试。
 - **正式 Live2D 美术未开始绑定**：目前只有两张三视图 JPG。当前皮肤清单用 disabled 条目占位。
 - 安装包尚未在 Windows 11 目标机安装/卸载验证；自动更新、代码签名不在本阶段。
-

@@ -7,3 +7,6 @@ src-tauri/gen/
 Thumbs.db
 .DS_Store
 
+
+# Local release binaries (attach to a tagged release, not source history)
+artifacts/
