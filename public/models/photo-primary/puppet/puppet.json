@@ -31,5 +31,6 @@
       "centerY": 283,
       "bottomY": 307
     }
-  ]
+  ],
+  "walkSide": "walk-side.png"
 }

@@ -4,7 +4,7 @@ import {
   smoothGaze,
   type GazeVector
 } from './pet-core/puppet-motion';
-import type { PetRenderer } from './pet-renderer';
+import type { PetFrame, PetRenderer } from './pet-renderer';
 
 interface PuppetEyeManifest {
   image: string;
@@ -23,6 +23,8 @@ interface PuppetManifest {
   base: string;
   head: { image: string; pivotX: number; pivotY: number };
   eyes: PuppetEyeManifest[];
+  /** Optional side-view still used for the desktop walk (from the reference sheet). */
+  walkSide?: string;
 }
 
 interface LoadedEye extends PuppetEyeManifest {
@@ -41,9 +43,15 @@ export class PhotoPuppetStage implements PetRenderer {
   private static readonly FRAME_INTERVAL_MS = 1000 / 60;
   private static readonly BLINK_DURATION_MS = 180;
   private static readonly REACTION_DURATION_MS = 680;
+  private static readonly PETTING_DURATION_MS = 1900;
+  private static readonly WALK_SPEED_PX_PER_SECOND = 44;
+  private static readonly WALK_STEP_INTERVAL_MS = 40;
+  private static readonly WALK_BOB_PUPPET_PX = 10;
+  private static readonly WALK_FREQUENCY_HZ = 2.2;
   private manifest: PuppetManifest | null = null;
   private baseImage: HTMLImageElement | null = null;
   private headImage: HTMLImageElement | null = null;
+  private walkSideImage: HTMLImageElement | null = null;
   private eyes: LoadedEye[] = [];
   private canvas: HTMLCanvasElement | null = null;
   private context: CanvasRenderingContext2D | null = null;
@@ -63,11 +71,18 @@ export class PhotoPuppetStage implements PetRenderer {
   private nextBlinkAt = 0;
   private blinkStart: number | null = null;
   private reactionStart: number | null = null;
+  private pettingStart: number | null = null;
+  private pettingProgress: number | null = null;
   private blinkOpenness = 1;
   private reactionProgress: number | null = null;
-  private onAfterRender:
-    | ((frame: { fps: number; deltaSeconds: number }) => void)
-    | null = null;
+  private walking = false;
+  private walkDirection = 1;
+  private walkEndAt = 0;
+  private walkPhase = 0;
+  private walkAccumulator = 0;
+  private walkLastStepAt = 0;
+  private walkEndPending = false;
+  private onAfterRender: ((frame: PetFrame) => void) | null = null;
 
   async initialize(host: HTMLElement, manifestUrl: string, timeoutMs = 15000): Promise<void> {
     const manifest = await loadManifest(manifestUrl, timeoutMs);
@@ -93,6 +108,9 @@ export class PhotoPuppetStage implements PetRenderer {
     this.baseImage = baseImage;
     this.headImage = headImage;
     this.eyes = manifest.eyes.map((eye, index) => ({ ...eye, element: eyeImages[index] }));
+    this.walkSideImage = manifest.walkSide
+      ? await loadImageAsset(assetUrl(manifest.walkSide), timeoutMs)
+      : null;
 
     const canvas = document.createElement('canvas');
     canvas.className = 'pet-canvas puppet-pet-canvas';
@@ -174,14 +192,107 @@ export class PhotoPuppetStage implements PetRenderer {
       }
     }
 
-    const pose = computePuppetPose(
+    // ---- head-petting squint / lean progress ---------------------------
+    if (this.pettingStart !== null) {
+      const progress = (now - this.pettingStart) / PhotoPuppetStage.PETTING_DURATION_MS;
+      if (progress >= 1) {
+        this.pettingStart = null;
+        this.pettingProgress = null;
+      } else {
+        this.pettingProgress = progress;
+      }
+    }
+
+    // ---- walk timer + displacement for the desktop window ----------------
+    let walkEnded = false;
+    if (this.walking) {
+      if (now >= this.walkEndAt) {
+        this.walking = false;
+        walkEnded = true;
+      } else {
+        this.walkAccumulator +=
+          this.walkDirection * PhotoPuppetStage.WALK_SPEED_PX_PER_SECOND * deltaSeconds;
+        this.walkPhase +=
+          deltaSeconds * Math.PI * 2 * PhotoPuppetStage.WALK_FREQUENCY_HZ;
+      }
+    }
+    if (!this.walking && this.walkEndPending) {
+      this.walkEndPending = false;
+      walkEnded = true;
+    }
+
+    let pose = computePuppetPose(
       (now - this.startedAt) / 1000,
       this.currentGaze,
       this.reactionProgress
     );
-    this.renderPuppet(pose, this.blinkOpenness);
-    this.onAfterRender?.({ fps: this.currentFps, deltaSeconds });
+    let effectiveBlink = this.blinkOpenness;
+    if (this.pettingProgress !== null) {
+      const p = this.pettingProgress;
+      const bell = Math.sin(Math.PI * p);
+      pose = {
+        ...pose,
+        headAngleDeg: pose.headAngleDeg + Math.sin(Math.PI * 3 * p) * 1.0 * (1 - p),
+        headOffsetY: pose.headOffsetY + bell * 2.6
+      };
+      // Happy closed eyes during most of a head pat.
+      if (p > 0.06 && p < 0.88) effectiveBlink = 0;
+    }
+
+    const outFrame: PetFrame = { fps: this.currentFps, deltaSeconds };
+    if (this.walking && this.walkSideImage) {
+      this.renderWalk(pose);
+      if (now - this.walkLastStepAt >= PhotoPuppetStage.WALK_STEP_INTERVAL_MS) {
+        outFrame.walkDx = this.walkAccumulator;
+        this.walkAccumulator = 0;
+        this.walkLastStepAt = now;
+      }
+    } else {
+      this.renderPuppet(pose, effectiveBlink);
+    }
+    if (walkEnded) {
+      if (this.walkAccumulator !== 0) {
+        outFrame.walkDx = (outFrame.walkDx ?? 0) + this.walkAccumulator;
+        this.walkAccumulator = 0;
+      }
+      outFrame.walkEnded = true;
+      this.walkPhase = 0;
+    }
+    this.onAfterRender?.(outFrame);
   };
+
+  /** Draw the side-view still with a light trot bob/rock while the window moves. */
+  private renderWalk(pose: ReturnType<typeof computePuppetPose>): void {
+    const ctx = this.context;
+    const manifest = this.manifest;
+    const canvas = this.canvas;
+    const image = this.walkSideImage;
+    if (!ctx || !manifest || !canvas || !image) return;
+    const [pw, ph] = manifest.canvas;
+    const width = canvas.width;
+    const height = canvas.height;
+    const bounce =
+      -PhotoPuppetStage.WALK_BOB_PUPPET_PX * Math.abs(Math.sin(this.walkPhase));
+    const rock = Math.sin(this.walkPhase) * 1.0;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.setTransform(width / pw, 0, 0, height / ph, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.save();
+    ctx.translate(pw / 2, ph);
+    ctx.translate(0, bounce);
+    ctx.rotate(((pose.swayAngleDeg + rock) * Math.PI) / 180);
+    ctx.scale(this.scale * pose.breathScaleX, this.scale * pose.breathScaleY);
+    ctx.translate(-pw / 2, -ph);
+    if (this.walkDirection < 0) {
+      // Source side view faces right; mirror it while walking left.
+      ctx.translate(pw, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(image, 0, 0, pw, ph);
+    ctx.restore();
+  }
 
   private renderPuppet(
     pose: ReturnType<typeof computePuppetPose>,
@@ -274,7 +385,7 @@ export class PhotoPuppetStage implements PetRenderer {
     this.scale = Math.max(0.25, Math.min(1, scale));
   }
 
-  setAfterRender(callback: (frame: { fps: number; deltaSeconds: number }) => void): void {
+  setAfterRender(callback: (frame: PetFrame) => void): void {
     this.onAfterRender = callback;
   }
 
@@ -282,17 +393,37 @@ export class PhotoPuppetStage implements PetRenderer {
     return this.canvas;
   }
 
-  /** Used by the pet bubble/click path; also starts the little hop/wiggle. */
+  /**
+   * Click routing: the face/ears trigger a blissful petting reaction; body
+   * pixels keep the hop/wiggle reaction. Walking stops on a click.
+   */
   tapAt(clientX: number, clientY: number): 'head' | 'body' | null {
     const canvas = this.canvas;
     const ctx = this.context;
-    if (!canvas || !ctx) return null;
+    const manifest = this.manifest;
+    if (!canvas || !ctx || !manifest) return null;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
     const px = Math.floor(((clientX - rect.left) / rect.width) * canvas.width);
     const py = Math.floor(((clientY - rect.top) / rect.height) * canvas.height);
     if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) return null;
     if (ctx.getImageData(px, py, 1, 1).data[3] < 16) return null;
+    if (this.walking) {
+      this.stopWalk();
+      return 'body';
+    }
+    // Approximate inverse of the body scale (tiny sway/breath/hop ignored for
+    // hit classification). The ellipse covers the whole head including ears.
+    const [pw, ph] = manifest.canvas;
+    const localX =
+      pw / 2 + ((px - canvas.width / 2) * pw) / (canvas.width * this.scale);
+    const localY = ph - ((canvas.height - py) * ph) / (canvas.height * this.scale);
+    const ex = (localX - 386) / 260;
+    const ey = (localY - 250) / 190;
+    if (ex * ex + ey * ey <= 1) {
+      this.triggerPetting();
+      return 'head';
+    }
     this.triggerReaction();
     return 'body';
   }
@@ -308,6 +439,44 @@ export class PhotoPuppetStage implements PetRenderer {
     this.reactionStart = performance.now();
   }
 
+  /** Starts the blissful closed-eye head-pat reaction (used by click/menu). */
+  triggerPetting(): void {
+    this.pettingStart = performance.now();
+    this.pettingProgress = 0;
+    this.reactionStart = null;
+    this.reactionProgress = null;
+  }
+
+  /** Starts a timed horizontal walk; returns false if no side asset is loaded. */
+  startWalk(direction: number, durationMs = 5200): boolean {
+    if (!this.walkSideImage || this.walking) return false;
+    const now = performance.now();
+    this.walkDirection = direction < 0 ? -1 : 1;
+    this.walkEndAt = now + Math.max(500, durationMs);
+    this.walkPhase = 0;
+    this.walkAccumulator = 0;
+    this.walkLastStepAt = now;
+    this.walkEndPending = false;
+    this.walking = true;
+    this.pettingStart = null;
+    this.pettingProgress = null;
+    this.reactionStart = null;
+    this.reactionProgress = null;
+    this.blinkStart = null;
+    return true;
+  }
+
+  /** Stops the walk; the next frame emits walkEnded so the shell saves position. */
+  stopWalk(): void {
+    if (!this.walking) return;
+    this.walking = false;
+    this.walkEndPending = true;
+  }
+
+  isWalking(): boolean {
+    return this.walking;
+  }
+
   getDebugState(): Record<string, unknown> {
     return {
       gaze: { ...this.currentGaze },
@@ -316,6 +485,12 @@ export class PhotoPuppetStage implements PetRenderer {
       blinking: this.blinkStart !== null,
       reactionProgress:
         this.reactionProgress === null ? null : Number(this.reactionProgress.toFixed(3)),
+      pettingProgress:
+        this.pettingProgress === null ? null : Number(this.pettingProgress.toFixed(3)),
+      walking: this.walking,
+      walkDirection: this.walkDirection,
+      walkPhase: Number(this.walkPhase.toFixed(3)),
+      hasWalkSide: this.walkSideImage !== null,
       puppetScale: this.scale
     };
   }
@@ -332,7 +507,11 @@ export class PhotoPuppetStage implements PetRenderer {
     this.headContext = null;
     this.baseImage = null;
     this.headImage = null;
+    this.walkSideImage = null;
     this.eyes = [];
+    this.walking = false;
+    this.pettingStart = null;
+    this.pettingProgress = null;
   }
 }
 

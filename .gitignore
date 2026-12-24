@@ -13,3 +13,5 @@ artifacts/
 
 # Intermediate crops / matting previews; rebuild with scripts/build_photo_cutouts.py.
 references/work/
+__pycache__/
+*.pyc

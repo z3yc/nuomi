@@ -1,13 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
-import { PetStage, type StageFrame } from './live2d/petstage';
+import { PetStage } from './live2d/petstage';
 import { PhotoStage } from './photo-stage';
 import { PhotoPuppetStage } from './photo-puppet-stage';
 import { chooseBubble, type BubbleKind } from './pet-core/bubble';
 import { computeGaze, type GazeTarget } from './pet-core/gaze';
 import type { CursorEvent, PetSettings } from './pet-settings';
-import type { PetRenderer } from './pet-renderer';
+import type { PetFrame, PetRenderer } from './pet-renderer';
 import { getInstalledSkin } from './skins';
 
 const MASK_WIDTH = 64;
@@ -36,7 +36,7 @@ let maskLastUpdate = 0;
 let maskLastError = '';
 let lastCursor: CursorEvent | null = null;
 let lastGaze: GazeTarget = { x: 0, y: 0 };
-let lastFrame: StageFrame = { fps: 0, deltaSeconds: 0 };
+let lastFrame: PetFrame = { fps: 0, deltaSeconds: 0 };
 let maskSolidCells = 0;
 let fatal = false;
 
@@ -139,6 +139,46 @@ function enqueueDrag(command: string): void {
   });
 }
 
+let walkChain: Promise<void> = Promise.resolve();
+function enqueueWalk(command: string, args?: Record<string, unknown>): void {
+  walkChain = walkChain.then(async (): Promise<void> => {
+    try {
+      await invoke(command, args);
+    } catch (error) {
+      console.error(`[nuomi] ${command} failed:`, error);
+    }
+  });
+}
+
+let walkStarting = false;
+async function beginWalk(): Promise<void> {
+  if (!stage?.startWalk || stage.isWalking?.() || walkStarting || fatal) return;
+  walkStarting = true;
+  try {
+    const margins = await invoke<{ left: number; right: number }>('walk_margins');
+    if (margins.left + margins.right < 24) {
+      showBubble('这里太挤啦，走不动～', 1600);
+      return;
+    }
+    const direction = margins.right > margins.left ? 1 : -1;
+    if (stage.startWalk(direction, 5200)) showBubble('去散步啦～', 1600);
+  } catch (error) {
+    console.error('[nuomi] walk failed:', error);
+  } finally {
+    walkStarting = false;
+  }
+}
+
+function petFromMenu(): void {
+  if (!stage?.triggerPetting) {
+    showBubble(chooseBubble('head'), 1800);
+    return;
+  }
+  if (stage.isWalking?.()) stage.stopWalk?.();
+  stage.triggerPetting();
+  showBubble(chooseBubble('head'), 1800);
+}
+
 interface PointerState {
   id: number;
   startX: number;
@@ -151,6 +191,7 @@ let pointerState: PointerState | null = null;
 function registerInteractions(): void {
   window.addEventListener('pointerdown', event => {
     if (event.button !== 0 || fatal) return;
+    if (stage?.isWalking?.()) stage.stopWalk?.();
     pointerState = {
       id: event.pointerId,
       startX: event.clientX,
@@ -225,6 +266,10 @@ async function boot(): Promise<void> {
   });
 
   await listen<PetSettings>('pet-settings-changed', event => applySettings(event.payload));
+  await listen<string>('pet-command', event => {
+    if (event.payload === 'walk') void beginWalk();
+    else if (event.payload === 'pet') petFromMenu();
+  });
 
   try {
     const initialSettings = await invoke<PetSettings>('get_settings');
@@ -252,6 +297,11 @@ async function boot(): Promise<void> {
     stage.setGaze(lastGaze.x, lastGaze.y);
     stage.setAfterRender(frame => {
       lastFrame = frame;
+      if (frame.walkDx) enqueueWalk('move_pet_by', { dx: frame.walkDx });
+      if (frame.walkEnded) {
+        enqueueWalk('finish_walk');
+        showBubble('散步回来啦～', 1600);
+      }
       const now = performance.now();
       const canvas = stage?.getCanvas();
       if (canvas && now - maskLastUpdate >= MASK_INTERVAL_MS) {
@@ -286,6 +336,11 @@ async function boot(): Promise<void> {
       canvasDataUrl: () => stage?.getCanvas()?.toDataURL('image/png') ?? null,
       forceBlink: () => stage?.forceBlink?.(),
       triggerReaction: () => stage?.triggerReaction?.(),
+      triggerPetting: () => stage?.triggerPetting?.(),
+      walk: () => beginWalk(),
+      startWalk: (direction: number, durationMs = 5200) =>
+        stage?.startWalk?.(direction, durationMs) ?? false,
+      stopWalk: () => stage?.stopWalk?.(),
       debugSetScale: (scale: number) => stage?.setScale(scale)
     };
   } catch (error) {

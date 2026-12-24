@@ -55,6 +55,8 @@ async fn open_settings(app: AppHandle) -> Result<(), String> {
 fn handle_menu_event(app: &AppHandle, id: &str) {
     match id {
         "tray-toggle" => toggle_pet_window(app),
+        "tray-pet" | "ctx-pet" => send_pet_command(app, "pet"),
+        "tray-walk" | "ctx-walk" => send_pet_command(app, "walk"),
         "tray-settings" | "ctx-settings" => {
             if let Err(error) = open_settings_window(app) {
                 eprintln!("[nuomi] settings window failed: {error}");
@@ -67,6 +69,18 @@ fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "tray-quit" | "ctx-quit" => app.exit(0),
         _ => {}
+    }
+}
+
+fn send_pet_command(app: &AppHandle, command: &str) {
+    if let Some(window) = app.get_webview_window("pet") {
+        if !window.is_visible().unwrap_or(false) {
+            let _ = window.show();
+            let _ = overlay::ensure_overlay_styles(&window);
+        }
+    }
+    if let Err(error) = app.emit("pet-command", command) {
+        eprintln!("[nuomi] pet command failed: {error}");
     }
 }
 
@@ -184,6 +198,9 @@ fn main() {
             overlay::drag_to_cursor,
             overlay::end_drag,
             overlay::reset_position,
+            overlay::walk_margins,
+            overlay::move_pet_by,
+            overlay::finish_walk,
             overlay::show_context_menu,
             overlay::debug_set_cursor_override,
         ]);

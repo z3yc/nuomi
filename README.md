@@ -3,17 +3,20 @@
 基于 **Tauri 2 + 官方 Live2D Cubism SDK for Web + Canvas 2D** 的 Windows 透明桌面宠物样机。
 
 当前主皮肤 **穿衣站立小狗** 是用用户第一张参考 JPG 制作的 **2.5D 照片木偶**：会眨眼、
-眼球/头部跟随鼠标、轻微呼吸与摆动、耳朵随头部轻摆，点击会跳一下并显示气泡。
+眼球/头部跟随鼠标、轻微呼吸与摆动、耳朵随头部轻摆；点头部会眯眼享受摸头，点身体会跳一下，
+右键或托盘可让它用三视图侧身素材沿桌面底部散步。
 它仍然不是 `.moc3`；`Haru` 官方 Live2D 样例保留在设置里用于验证 Live2D 能力，
 第二张 JPG 抠出的趴卧小狗作为静态备用测试皮肤。
 
 ![2.5D 照片小狗：睁眼跟随与眨眼](docs/evidence/puppet-preview.png)
 
+![摸头、侧身散步和点击身体反应](docs/evidence/pet-interactions-preview.png)
+
 > 上图是真实 Canvas 透明帧合成到演示背景上的预览，不是整屏截图。
 > 毛发抠图对比见 [`photo-test-preview.png`](docs/evidence/photo-test-preview.png)，
 > 设置页见 [`settings.png`](docs/evidence/settings.png)。
 
-## 当前状态（v0.1.4-prototype）
+## 当前状态（v0.1.5-prototype）
 
 开发机：Windows 10 家庭中文版 19045 x64。目标安装机器是 Windows 11 家庭中文版 26H2 x64
 （用户截图 build 26300.10251）；**本机验证不能替代 Win11 实机验收**。
@@ -25,6 +28,10 @@
   - 自然眨眼：自动间隔 2.6–5.3 秒、180ms；中段闭眼弧线，无眼球残影
   - 眼球随全局光标平滑移动，头部绕颈部枢轴倾斜/轻移；耳朵随头部层轻摆
   - 呼吸、低频身体摆动；点击后上跳并晃动头部，沿用“好舒服呀！”气泡
+  - **摸头**：点头部（或右键/托盘“摸摸头”）闭眼享受、轻靠头颅并晃一下；持续约 1.9 秒
+  - **散步**：右键/托盘“去散步”，切换三视图的侧身狗图（向左走自动镜像），
+    以约 4.4Hz 起伏/摇摆沿桌面底部行走约 5 秒；只在当前显示器工作区内水平移动，
+    结束保存新位置；途中点击会停下并回到正面木偶
   - 精确透明轮廓：鼠标在透明处穿透，在狗身上交互（v0.1.1 修复继续有效）
 - **趴卧小狗（photo-cozy，“照片测试”）**：精细毛发抠图、静态照片 + 轻微呼吸/上下浮动
 - **Haru（haru-sample，“官方示例”）**：官方 Cubism Web SDK 渲染，待机动作、呼吸、眨眼、
@@ -42,6 +49,7 @@
 - 全屏应用避让、自动更新、安装包代码签名
 
 修复与验证记录：
+[v0.1.5 摸头与散步](docs/verification/2026-12-24-v0.1.5-interactions.md) ·
 [v0.1.4 即时设置](docs/verification/2026-12-24-v0.1.4-live-settings.md) ·
 [v0.1.3 照片木偶](docs/verification/2026-12-24-v0.1.3-photo-puppet.md) ·
 [v0.1.2 默认大小](docs/verification/2026-12-24-v0.1.2-default-size.md) ·
@@ -68,6 +76,7 @@
 python -m pip install -r scripts/requirements-assets.txt
 python scripts/build_photo_cutouts.py
 python scripts/build_photo_puppet.py
+python scripts/build_photo_walk.py
 ```
 
 ## 2.5D 照片木偶结构
@@ -78,6 +87,7 @@ python scripts/build_photo_puppet.py
 - `base.png`：身体/毛衣/围巾 + 领口 8px 重叠带
 - `head.png`：头/耳朵/围巾上缘；原始眼睛用周围毛色修补成眼窝
 - `eye-left.png`、`eye-right.png`：原照片眼睛加羽化椭圆的软边层
+- `walk-side.png`：从第一张图中间侧身狗精细抠出的散步静帧；向左时在 Canvas 中镜像
 - `puppet.json`：颈部枢轴 (386,435)、眼睛裁切框与下眼睑参考线
 
 静止时 head+eye 层与 base 层重建原始 cutout 的预乘 RGB 平均绝对误差为 `0.00013`。
@@ -97,7 +107,7 @@ F:\小红书\live2d-pet  ──junction──▶  F:\nuomi-live2d-pet
 ```
 
 请使用 `F:\nuomi-live2d-pet` 执行工具。独立 Git 仓库不修改父项目分支/历史。
-当前分支 `main`，标签 `v0.1.4-prototype`。
+当前分支 `main`，标签 `v0.1.5-prototype`。
 
 ## 开发与运行
 
@@ -130,7 +140,7 @@ pnpm tauri dev
 .\scripts\verify.ps1
 ```
 
-v0.1.4 结果：
+v0.1.5 结果：
 
 - Vitest：**31 通过**（含 puppet-motion 9、照片呼吸 3、皮肤清单 4）
 - Cargo：**14 通过**（蒙版、窗口摆放、设置持久化、皮肤白名单）
@@ -145,25 +155,27 @@ node scripts/cdp-eval.mjs "window.__NUOMI_PET__.getSnapshot()" --screenshot out.
 ```
 
 `getSnapshot()` 返回就绪、FPS、缩放、蒙版、光标、皮肤、`puppet` 状态。`__NUOMI_PET__` 还提供
-`forceBlink()`、`triggerReaction()`、`debugSetScale(scale)` 调试入口。
+`forceBlink()`、`triggerReaction()`、`triggerPetting()`、`walk()`、`startWalk(direction, ms)`、
+`stopWalk()`、`debugSetScale(scale)` 调试入口。
 `debug_set_cursor_override` 仅在 debug 构建接受，用于在不移动真实鼠标的情况下验证穿透、拖动和注视。
 
-## 本机测试安装包（v0.1.4）
+## 本机测试安装包（v0.1.5）
 
-有效产物在 `artifacts/v0.1.4-prototype/`，不纳入 Git 源码历史，对应源码标签 `v0.1.4-prototype`：
+有效产物在 `artifacts/v0.1.5-prototype/`，不纳入 Git 源码历史，对应源码标签 `v0.1.5-prototype`：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `Nuomi-Pet-0.1.4-prototype-x64-setup.exe` | 10,688,206 字节 | `101c68e9bb5c7c3bd2b4e924cebe85e0cb7df0d71026078b9fa729a7129e2a0a` |
-| `Nuomi-Pet-0.1.4-prototype-x64-portable.zip` | 12,894,603 字节 | `effe7d8ac1caa1788947f5b68fd51103e11e3940f6d32a9c2b72799ed550b4d4` |
+| `Nuomi-Pet-0.1.5-prototype-x64-setup.exe` | 11,184,795 字节 | `ceb06ea920764b5d5a82b4afd9eca65bb13e82790a48f8e86f1e11bc6bdcf605` |
+| `Nuomi-Pet-0.1.5-prototype-x64-portable.zip` | 13,388,289 字节 | `e52684274b289b1fda68e4742766ecbade5a4a3dea0920a6743999ed17b98ff5` |
 
 安装包按当前用户安装，便携版解压即运行。**未在 Windows 11 实机安装，未签名；仅用于本阶段验证**。
 本机已验证静默安装/卸载；release 便携版快照 `ready=true, fatal=false, fps=53, skinKind=photo-puppet`，
-release 设置页移除保存按钮且拖动滑块后宠物与配置立即更新。
+`hasWalkSide=true`；release 中已验证点头部出现“摸摸头～”、侧身散步移动并保存位置；
+设置页移除保存按钮且拖动滑块后宠物与配置立即更新。
 目标机需要 x64 Windows 10/11 与 WebView2 Runtime（Windows 11 通常自带）。
 
-新配置默认缩放 60%，范围 25%–100%。本机保存的缩放为用户随后调整的 **30%**，启动时按已保存值显示；
-安装验证后本机未留下已安装应用。
+新配置默认缩放 60%，范围 25%–100%。本机保存的缩放为用户随后调整的 **25%**，
+最后一次保存在窗口位置 (1212,95)，启动时按已保存值显示；安装验证后本机未留下已安装应用。
 
 ## 正式 Live2D 皮肤接入清单
 
@@ -183,7 +195,7 @@ release 设置页移除保存按钮且拖动滑块后宠物与配置立即更新
 ```text
 src/
   main.ts                  透明舞台、蒙版发布、指针交互、气泡
-  photo-puppet-stage.ts    2.5D 照片木偶渲染器（base/head/eyes、眨眼、注视、点击反应）
+  photo-puppet-stage.ts    2.5D 照片木偶（base/head/eyes、摸头、点击、侧身散步）
   photo-stage.ts           静态照片备用渲染器
   pet-renderer.ts          共用接口
   skins.ts                 皮肤清单（默认 photo-primary）
@@ -197,7 +209,7 @@ src-tauri/src/
   tray.rs / main.rs        托盘、菜单、窗口、自启动、命令
 public/models/
   Haru/                    官方样例 Haru（仅验证）
-  photo-primary/           dog.png + puppet/（base/head/eyes/puppet.json）
+  photo-primary/           dog.png + puppet/（base/head/eyes/walk-side/puppet.json）
   photo-cozy/dog.png       第二张参考图的精细抠图
 public/core/, shaders/      官方 Cubism Core 5-r.5 与 shader
 references/source/          用户的两张原始 JPG

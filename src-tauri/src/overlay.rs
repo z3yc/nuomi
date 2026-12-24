@@ -15,7 +15,8 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Position, WebviewWindow};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
-    ClientToScreen, GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY,
+    ClientToScreen, GetMonitorInfoW, MonitorFromPoint, MonitorFromWindow, MONITORINFO,
+    MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -258,6 +259,11 @@ fn work_area_from_monitor(monitor: isize) -> Option<WorkArea> {
 
 fn primary_work_area() -> Option<WorkArea> {
     let monitor = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
+    work_area_from_monitor(monitor as isize)
+}
+
+fn work_area_for_window(hwnd: HWND) -> Option<WorkArea> {
+    let monitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
     work_area_from_monitor(monitor as isize)
 }
 
@@ -543,6 +549,96 @@ pub fn reset_position(app: AppHandle) -> Result<(), String> {
     reset_position_now(&app)
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkMargins {
+    pub left: i32,
+    pub right: i32,
+}
+
+fn current_monitor_work_area(window: &WebviewWindow) -> Result<WorkArea, String> {
+    let hwnd = to_sys_hwnd(window)?;
+    work_area_for_window(hwnd)
+        .or_else(primary_work_area)
+        .ok_or_else(|| "无法读取显示器工作区".to_string())
+}
+
+/// Remaining horizontal work-area px on this monitor, used to pick a
+/// walk direction that has room. Values never go negative.
+#[tauri::command]
+pub fn walk_margins(
+    app: AppHandle,
+    state: tauri::State<'_, OverlayState>,
+) -> Result<WalkMargins, String> {
+    if state.dragging.load(Ordering::SeqCst) {
+        return Ok(WalkMargins { left: 0, right: 0 });
+    }
+    let window = app
+        .get_webview_window("pet")
+        .ok_or_else(|| "宠物窗口不存在".to_string())?;
+    let size = window_size(&window)?;
+    let position = window
+        .outer_position()
+        .map_err(|error| format!("无法读取窗口位置：{error}"))?;
+    let work = current_monitor_work_area(&window)?;
+    Ok(WalkMargins {
+        left: (position.x - work.left).max(0),
+        right: (work.right - (position.x + size.width)).max(0),
+    })
+}
+
+/// Move the pet window by a small walking step, clamped to its current
+/// monitor's work area. Position persistence is done once by `finish_walk`.
+#[tauri::command]
+pub fn move_pet_by(
+    app: AppHandle,
+    state: tauri::State<'_, OverlayState>,
+    dx: f64,
+) -> Result<f64, String> {
+    if !dx.is_finite() {
+        return Err("步行位移不是有限数值".into());
+    }
+    if state.dragging.load(Ordering::SeqCst) {
+        return Ok(0.0);
+    }
+    let window = app
+        .get_webview_window("pet")
+        .ok_or_else(|| "宠物窗口不存在".to_string())?;
+    let size = window_size(&window)?;
+    let position = window
+        .outer_position()
+        .map_err(|error| format!("无法读取窗口位置：{error}"))?;
+    let work = current_monitor_work_area(&window)?;
+    let max_x = work.right - size.width;
+    let wanted = (position.x as f64 + dx).round() as i32;
+    let x = if max_x >= work.left {
+        wanted.clamp(work.left, max_x)
+    } else {
+        work.left
+    };
+    if x != position.x {
+        window
+            .set_position(Position::Physical(PhysicalPosition::new(x, position.y)))
+            .map_err(|error| format!("步行移动窗口失败：{error}"))?;
+    }
+    Ok((x - position.x) as f64)
+}
+
+#[tauri::command]
+pub fn finish_walk(app: AppHandle, state: tauri::State<'_, OverlayState>) -> Result<(), String> {
+    if state.dragging.load(Ordering::SeqCst) {
+        return Ok(());
+    }
+    let window = app
+        .get_webview_window("pet")
+        .ok_or_else(|| "宠物窗口不存在".to_string())?;
+    let position = window
+        .outer_position()
+        .map_err(|error| format!("无法读取窗口位置：{error}"))?;
+    app.state::<SettingsStore>()
+        .update_position(position.x, position.y)
+}
+
 #[tauri::command]
 pub fn debug_set_cursor_override(
     state: tauri::State<'_, OverlayState>,
@@ -567,6 +663,10 @@ pub fn debug_set_cursor_override(
 
 #[tauri::command]
 pub fn show_context_menu(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+    let pet = MenuItem::with_id(&app, "ctx-pet", "摸摸头", true, None::<&str>)
+        .map_err(|error| error.to_string())?;
+    let walk = MenuItem::with_id(&app, "ctx-walk", "去散步", true, None::<&str>)
+        .map_err(|error| error.to_string())?;
     let settings = MenuItem::with_id(&app, "ctx-settings", "设置…", true, None::<&str>)
         .map_err(|error| error.to_string())?;
     let reset = MenuItem::with_id(&app, "ctx-reset", "回到右下角", true, None::<&str>)
@@ -574,7 +674,7 @@ pub fn show_context_menu(app: AppHandle, window: WebviewWindow) -> Result<(), St
     let quit = MenuItem::with_id(&app, "ctx-quit", "退出糯米桌宠", true, None::<&str>)
         .map_err(|error| error.to_string())?;
     let separator = PredefinedMenuItem::separator(&app).map_err(|error| error.to_string())?;
-    let menu = Menu::with_items(&app, &[&settings, &reset, &separator, &quit])
+    let menu = Menu::with_items(&app, &[&pet, &walk, &settings, &reset, &separator, &quit])
         .map_err(|error| error.to_string())?;
     window.popup_menu(&menu).map_err(|error| error.to_string())
 }

@@ -6,11 +6,16 @@ use tauri::AppHandle;
 
 pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let toggle = MenuItem::with_id(app, "tray-toggle", "显示 / 隐藏", true, None::<&str>)?;
+    let pet = MenuItem::with_id(app, "tray-pet", "摸摸头", true, None::<&str>)?;
+    let walk = MenuItem::with_id(app, "tray-walk", "去散步", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "tray-settings", "设置…", true, None::<&str>)?;
     let reset = MenuItem::with_id(app, "tray-reset", "回到右下角", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "tray-quit", "退出糯米桌宠", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&toggle, &settings, &reset, &separator, &quit])?;
+    let menu = Menu::with_items(
+        app,
+        &[&toggle, &pet, &walk, &settings, &reset, &separator, &quit],
+    )?;
     let icon = app
         .default_window_icon()
         .cloned()

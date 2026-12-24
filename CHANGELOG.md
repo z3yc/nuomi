@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.5-prototype — 2026-12-24
+
+### Added
+
+- Head petting interaction: clicking the head (or the new tray/context menu
+  item “摸摸头”) closes the eyes happily, leans/wiggles the head for 1.9s and
+  shows “摸摸头～”. Body clicks keep the existing hop/wiggle reaction.
+- Side-view walking: the middle dog of the first reference sheet is cut out as
+  `puppet/walk-side.png`; the new tray/context menu item “去散步” switches to
+  that side view (mirrored to face left), bobs/rocks and moves the real pet
+  window horizontally along the bottom of the desktop for ~5.2s. Direction is
+  chosen from available work-area margins, clicks stop the walk, and the new
+  position is persisted at the end.
+- Rust commands `walk_margins`, `move_pet_by`, `finish_walk` (all clamped to the
+  current monitor work area; 40ms move coalescing, single final settings save).
+- Settings footer explains the head-pat and walking interactions.
+
 ## 0.1.4-prototype — 2026-12-24
 
 ### Changed
