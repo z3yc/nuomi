@@ -62,6 +62,7 @@
 - 全屏应用避让、自动更新、安装包代码签名
 
 验证记录：
+[v0.1.15 旧版升级脚本](docs/verification/2026-12-25-v0.1.15-upgrade.md) ·
 [v0.1.15 五猫与额外动作](docs/verification/2026-12-25-v0.1.15-more-cats-and-extras.md) ·
 [v0.1.14 MIT 开源猫与去掉“技术样机”](docs/verification/2026-12-25-v0.1.14-mit-cats.md) ·
 [v0.1.13 喝水提醒](docs/verification/2026-12-25-v0.1.13-hydration-reminder.md) ·
@@ -74,6 +75,18 @@
 [v0.1.6 小白与气泡](docs/verification/2026-12-24-v0.1.6-xiaobai-and-bubbles.md) ·
 [v0.1.5 照片木偶（已移除）](docs/verification/2026-12-24-v0.1.5-interactions.md) ·
 [更早版本记录](docs/verification/)。
+
+## 从旧版本升级（无需手动卸载）
+
+**实测 v0.1.14 已安装时直接运行 v0.1.15 setup `/S` 即可原地升级**：文件被替换、
+`DisplayVersion` 变为 0.1.15、卸载快捷方式保留、设置和导入数据不变。普通用户直接双击新版安装包即可。
+
+也可以使用升级脚本（Release v0.1.15 附件）：
+把 [`scripts/upgrade-nuomi.cmd`](scripts/upgrade-nuomi.cmd)、
+[`scripts/upgrade-nuomi.ps1`](scripts/upgrade-nuomi.ps1) 和新版 setup 放同一文件夹，
+双击 `.cmd`；自动检测已装版本 → 关闭运行中的桌宠 → 静默安装/升级 → 校验版本 → 启动新版。
+脚本不会调用旧卸载器、不会删除用户数据；已在旧版 v0.1.14 上实测升级到 v0.1.15。
+详见 [升级验证文档](docs/verification/2026-12-25-v0.1.15-upgrade.md)。
 
 ## 导入小狗（v0.1.9）
 

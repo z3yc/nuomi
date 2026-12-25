@@ -2,6 +2,16 @@
 
 ## 0.1.15-prototype — 2026-12-25
 
+### Upgrade
+
+- Verified in-place upgrade from installed v0.1.14 to v0.1.15: run the new
+  setup directly, no manual old uninstall required (settings/imports preserved,
+  DisplayVersion updated, uninstall shortcut kept).
+- Added `scripts/upgrade-nuomi.ps1` + `scripts/upgrade-nuomi.cmd` (Windows
+  PowerShell 5.1 compatible, UTF-8 BOM): detect installed version, close a
+  running pet, run the newest setup silently, verify the registry version and
+  launch. Also attached to the GitHub v0.1.15 release.
+
 ### Added
 
 - Three more explicitly licensed cats from the Codex Pet community gallery:
