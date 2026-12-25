@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type { PetSettings } from './pet-settings';
-import { DEFAULT_SKIN_ID, SKINS } from './skins';
+import { DEFAULT_SKIN_ID, SKINS, type SkinDefinition } from './skins';
 
 const byId = <T extends HTMLElement>(id: string): T => {
   const element = document.getElementById(id);
@@ -18,8 +18,12 @@ const debug = byId<HTMLInputElement>('debug');
 const skinsHost = byId<HTMLDivElement>('skins');
 const status = byId<HTMLSpanElement>('save-status');
 const resetButton = byId<HTMLButtonElement>('reset-position');
+const importButton = byId<HTMLButtonElement>('import-button');
+const importFile = byId<HTMLInputElement>('import-file');
+const importStatus = byId<HTMLSpanElement>('import-status');
 
 let current: PetSettings | null = null;
+let importedSkins: SkinDefinition[] = [];
 let selectedSkin = DEFAULT_SKIN_ID;
 let saveTimer: number | undefined;
 let statusTimer: number | undefined;
@@ -42,12 +46,52 @@ function flashApplied(): void {
   }, 1600);
 }
 
+const allSkins = (): SkinDefinition[] => [...SKINS, ...importedSkins];
+
+function setImportStatus(text: string, isError = false): void {
+  importStatus.textContent = text;
+  importStatus.classList.toggle('error', isError);
+}
+
+async function refreshImported(): Promise<void> {
+  const list = await invoke<{ id: string; name: string; description: string }[]>(
+    'list_imported_skins'
+  );
+  importedSkins = list.map(info => ({
+    ...info,
+    status: 'installed',
+    kind: 'sprite',
+    tag: '已导入',
+    imported: true
+  }));
+}
+
+async function removeImportedSkin(id: string): Promise<void> {
+  const skin = importedSkins.find(item => item.id === id);
+  if (!skin) return;
+  if (!window.confirm(`删除导入的小狗“${skin.name}”？此操作只删除导入文件。`)) return;
+  try {
+    await invoke('remove_imported_skin', { id });
+    await refreshImported();
+    const latest = await invoke<PetSettings>('get_settings');
+    if (latest.skinId === id) {
+      await invoke<PetSettings>('save_settings', {
+        settings: { ...latest, skinId: DEFAULT_SKIN_ID }
+      });
+    }
+    fillForm(await invoke<PetSettings>('get_settings'));
+    setImportStatus(`已删除“${skin.name}”。`);
+  } catch (error) {
+    setImportStatus(error instanceof Error ? error.message : String(error), true);
+  }
+}
+
 function renderSkins(skinId: string): void {
   skinsHost.replaceChildren();
-  selectedSkin = SKINS.some(skin => skin.id === skinId && skin.status === 'installed')
+  selectedSkin = allSkins().some(skin => skin.id === skinId && skin.status === 'installed')
     ? skinId
     : DEFAULT_SKIN_ID;
-  for (const skin of SKINS) {
+  for (const skin of allSkins()) {
     const installed = skin.status === 'installed';
     const label = document.createElement('label');
     label.className = `skin${installed ? '' : ' disabled'}`;
@@ -76,6 +120,19 @@ function renderSkins(skinId: string): void {
     description.textContent = skin.description;
     copy.append(title, description);
     label.append(radio, copy);
+    if (skin.imported) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'skin-remove';
+      remove.textContent = '删除';
+      remove.setAttribute('aria-label', `删除导入的小狗 ${skin.name}`);
+      remove.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        void removeImportedSkin(skin.id);
+      });
+      label.appendChild(remove);
+    }
     skinsHost.appendChild(label);
   }
 }
@@ -152,6 +209,61 @@ function scheduleSave(): void {
   }, AUTO_SAVE_DELAY_MS);
 }
 
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return window.btoa(binary);
+}
+
+const IMPORT_ACCEPTED_HINT =
+  '只支持 .zip 动画包：Petdex / Codex 宠物包（pet.json + spritesheet.webp/.png），或糯米动画包（manifest.json + WebP/PNG 图集并有 roles）。\n不支持 Live2D .moc3/.model3.json、PSD、视频、GIF 或单张图片。';
+
+importButton.addEventListener('click', () => {
+  importFile.click();
+});
+
+importFile.addEventListener('change', async () => {
+  const file = importFile.files?.[0];
+  importFile.value = '';
+  if (!file) return;
+  if (!file.name.toLowerCase().endsWith('.zip')) {
+    setImportStatus(`“${file.name}”不是 .zip 文件。\n${IMPORT_ACCEPTED_HINT}`, true);
+    return;
+  }
+  if (file.size > 40 * 1024 * 1024) {
+    setImportStatus('这个 zip 超过 40MB 上限，请换一个更小的动画包。', true);
+    return;
+  }
+  importButton.disabled = true;
+  setImportStatus(`正在读取并校验 ${file.name}…`);
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
+      throw new Error(`不是有效的 zip 文件。\n${IMPORT_ACCEPTED_HINT}`);
+    }
+    const info = await invoke<{ id: string; name: string; description: string }>(
+      'import_skin_package',
+      { fileName: file.name, dataBase64: bytesToBase64(bytes) }
+    );
+    await refreshImported();
+    const latest = await invoke<PetSettings>('get_settings');
+    const saved = await invoke<PetSettings>('save_settings', {
+      settings: { ...latest, skinId: info.id }
+    });
+    current = saved;
+    fillForm(await invoke<PetSettings>('get_settings'));
+    setImportStatus(`已导入“${info.name}”，并切换为当前小狗。`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    setImportStatus(`导入失败：${message}`, true);
+  } finally {
+    importButton.disabled = false;
+  }
+});
+
 scale.addEventListener('input', () => {
   scaleValue.textContent = `${scale.value}%`;
   setStatus('应用中…');
@@ -191,6 +303,7 @@ resetButton.addEventListener('click', async () => {
 
 (async () => {
   try {
+    await refreshImported();
     fillForm(await invoke<PetSettings>('get_settings'));
     setStatus(IDLE_STATUS);
   } catch (error) {

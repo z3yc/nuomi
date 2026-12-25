@@ -10,14 +10,14 @@
 > 图片是真实 Canvas 透明帧合成到演示背景上的预览，不是整屏截图。
 > 设置页见 [`docs/evidence/settings.png`](docs/evidence/settings.png)。
 
-## 当前状态（v0.1.8-prototype）
+## 当前状态（v0.1.9-prototype）
 
 开发机：Windows 10 家庭中文版 19045 x64。目标安装机器是 Windows 11 家庭中文版 26H2 x64
 （用户截图 build 26300.10251）；**本机验证不能替代 Win11 实机验收**。
 
 已实现并验证：
 
-- 透明、无边框、置顶、不显示在任务栏的窗口；默认大小 **60%**，范围 **25%–100%**
+- 透明、无边框、置顶、不显示在任务栏的窗口；**打开默认 30%**，范围 **25%–100%**
 - **四只内置狗全部已安装、可交互**：
   - 点头部 → “摸摸头～”，播放各角色的挥手/伸爪回应（单次）
   - 点身体 → 小跳一下，显示“好舒服呀！”
@@ -28,6 +28,8 @@
   带向下尖角；跳起/挥手/走动时随轮廓更新，原生窗口移动时随窗口一起走
 - **设置即时生效，不用保存**：大小、置顶、自启、皮肤单选均立即写盘并应用
 - 皮肤清单只有 4 只内置狗，无照片测试、Live2D 示例或未安装占位
+- **导入小狗**（设置页）：从本地选 `.zip`；仅支持 Petdex/Codex 宠物包或糯米动画包，
+  不支持类型会在选择前后明确提示并拒绝
 - 左键拖动、松开保存位置、启动恢复位置、右下角复位；**按可见小狗轮廓 clamp，能拖到屏幕左右端**
   （透明窗口留白可伸出屏幕，不再被整个窗口矩形挡住）；散步/复位同样按可见轮廓计算；单实例
 - 托盘与右键菜单：“摸摸头”“去散步”“设置…”“回到右下角”“退出”
@@ -39,11 +41,28 @@
 - 全屏应用避让、自动更新、安装包代码签名
 
 验证记录：
+[v0.1.9 默认 30% 与导入](docs/verification/2026-12-25-v0.1.9-import-and-30-percent.md) ·
 [v0.1.8 可见轮廓边界拖动](docs/verification/2026-12-25-v0.1.8-edge-drag.md) ·
 [v0.1.7 四只内置狗](docs/verification/2026-12-25-v0.1.7-built-in-dogs.md) ·
 [v0.1.6 小白与气泡](docs/verification/2026-12-24-v0.1.6-xiaobai-and-bubbles.md) ·
 [v0.1.5 照片木偶（已移除）](docs/verification/2026-12-24-v0.1.5-interactions.md) ·
 [更早版本记录](docs/verification/)。
+
+## 导入小狗（v0.1.9）
+
+设置页的“导入小狗”卡片只接受 **.zip 动画包**：
+
+1. **Petdex / Codex 宠物包**：`pet.json` + `spritesheet.webp` 或 `spritesheet.png`（标准
+   8 列、每格 192×208，至少 7 行）。导入时转换为 6 状态清单（idle / run-right / run-left /
+   wave / jump / waiting）。
+2. **糯米动画包**：`manifest.json` + WebP/PNG 图集，`manifest.json` 需包含 `roles`
+   （至少 `idle`、`walkRight`），animations 字段格式与内置清单相同。
+
+**不支持**：Live2D `.moc3` / `.model3.json`、PSD、视频、GIF、单张图片。选错类型时设置页会显示
+中文原因。导入包上限 40MB、解压上限 90MB；保存到应用配置目录的 `imports/`，自动以
+`imported-<hash>` 为 id 加入皮肤列表并切换；导入项有“已导入”标签和“删除”按钮。
+实现：`src-tauri/src/imports.rs`（zip 校验、Petdex 转换、data URL 清单、删除），
+`src/settings-main.ts` / `settings.html`（导入卡片与文件选择）。
 
 ## 内置小狗
 
@@ -133,10 +152,10 @@ pnpm tauri dev
 .\scripts\verify.ps1
 ```
 
-v0.1.8 验证结果：
+v0.1.9 验证结果：
 
 - Vitest：**35 通过**（sprite-animation 4、skins 4、其余 27）
-- Cargo：**17 通过**（新增 3 项可见轮廓边界/投影/夹取测试；白名单仍为四只内置狗）
+- Cargo：**21 通过**（新增 3 项导入校验/转换与 1 项 imported-id 设置测试；含边界测试）
 - `pnpm typecheck`、`pnpm build` 通过；GNU 链接的 `multiple non-default manifests`
   警告仍在；正式发行建议使用 MSVC 重建并复验 manifest
 
@@ -145,19 +164,19 @@ v0.1.8 验证结果：
 `triggerReaction()`、`triggerPetting()`、`walk()`、`startWalk(dir, ms)`、`stopWalk()`、
 `setDragging(bool)`、`debugSetScale(scale)`。
 
-## 本机测试安装包（v0.1.8）
+## 本机测试安装包（v0.1.9）
 
-有效产物在 `artifacts/v0.1.8-prototype/`，不纳入 Git 历史，对应标签 `v0.1.8-prototype`：
+有效产物在 `artifacts/v0.1.9-prototype/`，不纳入 Git 历史，对应标签 `v0.1.9-prototype`：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `Nuomi-Pet-0.1.8-prototype-x64-setup.exe` | 15,787,507 字节 | `f8f99e7c1c248e41396d0cc3c1ba7afdb2de050c305b62a637b4e7d218703566` |
-| `Nuomi-Pet-0.1.8-prototype-x64-portable.zip` | 17,895,763 字节 | `5c871e837e4215ab2c19e56b1ef0e709b2c67bf025202ca7df0b10168c8e0093` |
+| `Nuomi-Pet-0.1.9-prototype-x64-setup.exe` | 15,941,717 字节 | `0da2e5fb7add6a52a119eabc0bf58e3f5f50b1983217c5bcb899d1491a8f38bd` |
+| `Nuomi-Pet-0.1.9-prototype-x64-portable.zip` | 18,107,560 字节 | `ba6ee58d5d88ef760ac0493025c5b1ec5f86783d7245f2f7b5722a7880ff3d89` |
 
-便携版含 `nuomi-pet.exe` 36,830,412 字节、`WebView2Loader.dll` 160,880 字节。
-**未签名、未在 Windows 11 实机验证。** 本机已验证静默安装/卸载（v0.1.8，退出码 0）。
-Release 便携版已验证按可见轮廓到左右端（move IPC：petLeft≈−1、petRight=1920），
-并复位到 (1576,366)；最终本机配置为默认小白、60%，位置 (1576,366)。
+便携版含 `nuomi-pet.exe` 37,238,829 字节、`WebView2Loader.dll` 160,880 字节。
+**未签名、未在 Windows 11 实机验证。** 本机已验证静默安装/卸载（v0.1.9，退出码 0）。
+Release 已验证默认 30%、导入 `choco.zip` 后加载为 imported 皮肤、通过设置删除后回默认小白。
+最终本机配置为默认小白、30%，导入目录为空，位置 (1499,203)。
 
 ## 目录结构
 

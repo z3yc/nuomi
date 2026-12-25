@@ -14,8 +14,8 @@ pub const SUPPORTED_SKINS: [&str; 4] = [
 ];
 pub const DEFAULT_SKIN: &str = "xiaobai-bichon";
 pub const MIN_SCALE: f64 = 0.25;
-/// Default to a compact pet; 100% fills the fixed window and can feel huge.
-const DEFAULT_SCALE: f64 = 0.6;
+/// Default to a compact pet (30%); 100% fills the fixed window and can feel huge.
+const DEFAULT_SCALE: f64 = 0.3;
 /// At 100% the sample fills the window height; the pet window is fixed-size
 /// in this prototype, so allowing larger values would clip the head/feet.
 pub const MAX_SCALE: f64 = 1.0;
@@ -66,7 +66,13 @@ impl Settings {
             self.scale = default_scale();
         }
         self.scale = self.scale.clamp(MIN_SCALE, MAX_SCALE);
-        if !SUPPORTED_SKINS.contains(&self.skin_id.as_str()) {
+        let imported_id = self.skin_id.starts_with("imported-")
+            && self.skin_id.len() <= 64
+            && self
+                .skin_id
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == '-');
+        if !SUPPORTED_SKINS.contains(&self.skin_id.as_str()) && !imported_id {
             self.skin_id = default_skin();
         }
     }
@@ -180,7 +186,7 @@ mod tests {
         let path = temp_settings_path("missing");
         let store = SettingsStore::load(&path);
         let s = store.get();
-        assert_eq!(s.scale, 0.6);
+        assert_eq!(s.scale, 0.3);
         assert_eq!(s.skin_id, DEFAULT_SKIN);
         assert!(s.always_on_top);
         assert_eq!(s.window_x, None);
@@ -251,7 +257,7 @@ mod tests {
         let mut s = Settings::default();
         s.scale = f64::NAN;
         s.sanitize();
-        assert_eq!(s.scale, 0.6);
+        assert_eq!(s.scale, 0.3);
     }
 
     #[test]
@@ -274,9 +280,23 @@ mod tests {
     }
 
     #[test]
+    fn accepts_imported_skin_ids_but_rejects_other_unknown_ids() {
+        let mut s = Settings::default();
+        s.skin_id = "imported-bbd68cde".into();
+        s.sanitize();
+        assert_eq!(s.skin_id, "imported-bbd68cde");
+        s.skin_id = "imported-../evil".into();
+        s.sanitize();
+        assert_eq!(s.skin_id, DEFAULT_SKIN);
+        s.skin_id = "not-a-skin".into();
+        s.sanitize();
+        assert_eq!(s.skin_id, DEFAULT_SKIN);
+    }
+
+    #[test]
     fn scale_is_clamped_to_both_bounds() {
         let mut s = Settings::default();
-        assert_eq!(s.scale, 0.6);
+        assert_eq!(s.scale, 0.3);
         s.scale = 0.1;
         s.sanitize();
         assert_eq!(s.scale, MIN_SCALE);

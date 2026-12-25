@@ -272,3 +272,45 @@ footer {
 footer p {
   margin: 0 0 4px;
 }
+
+.skin > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.skin-remove {
+  flex: none;
+  align-self: center;
+  padding: 3px 9px;
+  border: 1px solid #d5bbaa;
+  border-radius: 999px;
+  background: transparent;
+  color: #8b5e43;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.skin-remove:hover {
+  background: #f6e8da;
+}
+
+.import-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0 8px;
+}
+
+#import-status {
+  flex: 1 1 180px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+#import-status.error {
+  color: #a34332;
+}

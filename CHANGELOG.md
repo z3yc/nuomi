@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.9-prototype — 2026-12-25
+
+### Added
+
+- Built-in zip import from the settings page, with a visible format reminder:
+  only **.zip** animation packs are accepted — either Petdex/Codex packs
+  (`pet.json` + `spritesheet.webp/.png`, 8 columns × 192×208 cells) or Nuomi
+  animation packs (`manifest.json` with `roles` + WebP/PNG atlases).
+  Live2D `.moc3/.model3.json`, PSD, videos, GIFs and single images are rejected
+  with a Chinese explanation.
+- Rust import module with zip safety limits/checks, Petdex→Nuomi manifest
+  conversion, per-user storage in `<app_config>`/imports, data-URL manifest
+  delivery to Canvas, list/remove commands, and an imported-skin “删除” button.
+  Imported ids (`imported-<hash>`) are persisted in settings; missing imports
+  self-heal to the default skin.
+  Added Rust deps zip/base64/image (validation only).
+
+### Changed
+
+- Default pet size is now **30%** (Rust DEFAULT_SCALE, settings slider default and
+  helper text); range stays 25%–100%. Local config restored to 30% XiaoBai.
+- Cargo tests: 21 (added 3 import tests + imported-id validation); Vitest 35.
+
 ## 0.1.8-prototype — 2026-12-25
 
 ### Fixed

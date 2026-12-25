@@ -17,6 +17,8 @@ export interface SkinDefinition {
   puppetManifest?: string;
   /** Frame-animation skin manifest (authored sprite sheets). */
   spriteManifest?: string;
+  /** Loaded from the user's imports folder; no static URL. */
+  imported?: boolean;
 }
 
 export const DEFAULT_SKIN_ID = 'xiaobai-bichon';
@@ -64,9 +66,13 @@ export const SKINS: readonly SkinDefinition[] = [
   }
 ];
 
-export function getInstalledSkin(id: string | undefined): SkinDefinition {
+export function getInstalledSkin(
+  id: string | undefined,
+  importedSkins: readonly SkinDefinition[] = []
+): SkinDefinition {
+  const all = [...SKINS, ...importedSkins];
   return (
-    SKINS.find(skin => skin.id === id && skin.status === 'installed') ??
+    all.find(skin => skin.id === id && skin.status === 'installed') ??
     SKINS.find(skin => skin.id === DEFAULT_SKIN_ID)!
   );
 }

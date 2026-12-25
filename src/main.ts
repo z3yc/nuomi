@@ -9,7 +9,7 @@ import { chooseBubble, type BubbleKind } from './pet-core/bubble';
 import { computeGaze, type GazeTarget } from './pet-core/gaze';
 import type { CursorEvent, PetSettings } from './pet-settings';
 import type { PetFrame, PetRenderer } from './pet-renderer';
-import { getInstalledSkin } from './skins';
+import { DEFAULT_SKIN_ID, getInstalledSkin, type SkinDefinition } from './skins';
 
 const MASK_WIDTH = 64;
 const MASK_HEIGHT = 96;
@@ -41,6 +41,7 @@ let lastFrame: PetFrame = { fps: 0, deltaSeconds: 0 };
 let maskSolidCells = 0;
 let fatal = false;
 let speechAnchor: { x: number; y: number } | null = null;
+let importedSkins: SkinDefinition[] = [];
 
 const maskCanvas = document.createElement('canvas');
 maskCanvas.width = MASK_WIDTH;
@@ -87,7 +88,7 @@ function updateHud(): void {
   const cursor = lastCursor;
   const fps = lastFrame.fps;
   const hud = [
-    `糯米桌宠 · 技术样机 · ${getInstalledSkin(settings.skinId).name}`,
+    `糯米桌宠 · 技术样机 · ${getInstalledSkin(settings.skinId, importedSkins).name}`,
     `FPS ${fps} · 更新 ${(lastFrame.deltaSeconds * 1000).toFixed(0)}ms · 蒙版 ${maskSolidCells}/${MASK_WIDTH * MASK_HEIGHT}`,
     cursor
       ? `光标 u=${cursor.u.toFixed(3)} v=${cursor.v.toFixed(3)} · rel ${cursor.relX},${cursor.relY}/${cursor.windowWidth}×${cursor.windowHeight}`
@@ -313,7 +314,7 @@ async function boot(): Promise<void> {
 
   await listen<CursorEvent>('pet-cursor', event => {
     lastCursor = event.payload;
-    const skin = getInstalledSkin(settings?.skinId);
+    const skin = getInstalledSkin(settings?.skinId, importedSkins);
     lastGaze = computeGaze(
       { u: event.payload.u, v: event.payload.v },
       skin.gaze ?? { anchorU: 0.5, anchorV: 0.36, rangeX: 0.8, rangeY: 0.62 }
@@ -331,13 +332,40 @@ async function boot(): Promise<void> {
   });
 
   try {
-    const initialSettings = await invoke<PetSettings>('get_settings');
+    let initialSettings = await invoke<PetSettings>('get_settings');
+    const imported = await invoke<{ id: string; name: string; description: string }[]>(
+      'list_imported_skins'
+    );
+    importedSkins = imported.map(info => ({
+      ...info,
+      status: 'installed',
+      kind: 'sprite',
+      tag: '已导入',
+      imported: true
+    }));
+    // Recover from a stale selection if an imported pet folder was removed.
+    if (
+      initialSettings.skinId.startsWith('imported-') &&
+      !importedSkins.some(skin => skin.id === initialSettings.skinId)
+    ) {
+      initialSettings = await invoke<PetSettings>('save_settings', {
+        settings: { ...initialSettings, skinId: DEFAULT_SKIN_ID }
+      });
+    }
     applySettings(initialSettings);
-    const skin = getInstalledSkin(initialSettings.skinId);
+    const skin = getInstalledSkin(initialSettings.skinId, importedSkins);
     if (skin.kind === 'sprite') {
-      if (!skin.spriteManifest) throw new Error(`动画皮肤 ${skin.id} 缺少 sprite 清单。`);
       const spriteStage = new SpritePetStage();
-      await spriteStage.initialize(stageHost, skin.spriteManifest);
+      if (skin.imported) {
+        const manifest = await invoke<
+          import('./sprite-pet-stage').SpriteManifest
+        >('get_imported_skin_manifest', { id: skin.id });
+        await spriteStage.initialize(stageHost, manifest);
+      } else if (skin.spriteManifest) {
+        await spriteStage.initialize(stageHost, skin.spriteManifest);
+      } else {
+        throw new Error(`动画皮肤 ${skin.id} 缺少 sprite 清单。`);
+      }
       stage = spriteStage;
     } else if (skin.kind === 'photo-puppet') {
       if (!skin.puppetManifest) throw new Error(`2.5D 皮肤 ${skin.id} 缺少 puppet 清单。`);
@@ -379,7 +407,7 @@ async function boot(): Promise<void> {
     debugHud.classList.toggle('visible', initialSettings.debug);
     await invoke('report_stage_status', {
       status: 'ready',
-      message: `skin=${skin.id}; kind=${skin.kind}; asset=${skin.spriteManifest ?? skin.puppetManifest ?? skin.imagePath ?? `${skin.modelDir}${skin.modelJson}`}`
+      message: `skin=${skin.id}; kind=${skin.kind}; asset=${skin.imported ? `imported:${skin.id}` : skin.spriteManifest ?? skin.puppetManifest ?? skin.imagePath ?? `${skin.modelDir}${skin.modelJson}`}`
     });
 
     (window as any).__NUOMI_PET__ = {
@@ -390,7 +418,7 @@ async function boot(): Promise<void> {
         scale: settings?.scale,
         debug: settings?.debug,
         skinId: settings?.skinId,
-        skinKind: getInstalledSkin(settings?.skinId).kind,
+        skinKind: getInstalledSkin(settings?.skinId, importedSkins).kind,
         maskSolidCells,
         maskLastError,
         cursor: lastCursor,

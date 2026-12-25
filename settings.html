@@ -12,7 +12,7 @@
         <div class="hero-mark" aria-hidden="true">🐾</div>
         <div>
           <h1>糯米桌宠</h1>
-          <p>设置 · 技术样机 v0.1.8 · 更改即时生效</p>
+          <p>设置 · 技术样机 v0.1.9 · 更改即时生效</p>
         </div>
       </header>
 
@@ -22,10 +22,10 @@
           <div class="field">
             <div class="field-head">
               <label for="scale">宠物大小</label>
-              <output id="scale-value" for="scale">60%</output>
+              <output id="scale-value" for="scale">30%</output>
             </div>
-            <input id="scale" name="scale" type="range" min="25" max="100" step="5" value="60" />
-            <p class="help">默认 60%，可继续调小到 25%；只缩放角色，不改变可点击的窗口区域。</p>
+            <input id="scale" name="scale" type="range" min="25" max="100" step="5" value="30" />
+            <p class="help">打开时默认 30%，可在 25%–100% 之间调整；只缩放角色，不改变可点击的窗口区域。</p>
           </div>
           <label class="toggle">
             <input id="always-on-top" type="checkbox" />
@@ -52,6 +52,18 @@
               <small>写入当前用户的启动项，不需要管理员权限。</small>
             </span>
           </label>
+        </section>
+
+        <section class="card import-card" aria-labelledby="import-title">
+          <h2 id="import-title">导入小狗</h2>
+          <p class="help"><strong>只支持 .zip 动画包：</strong>① Petdex / Codex 宠物包（内含 <code>pet.json</code> + <code>spritesheet.webp</code> 或 <code>.png</code>，标准 8 列、每格 192×208）；② 糯米动画包（<code>manifest.json</code> + WebP/PNG 图集，并带 <code>roles</code>）。</p>
+          <p class="help"><strong>不支持：</strong>Live2D 的 <code>.moc3</code> / <code>.model3.json</code>、PSD、视频、GIF、单张图片。没有打包成上述格式的压缩包不会导入。</p>
+          <div class="import-row">
+            <input id="import-file" type="file" accept=".zip,application/zip" hidden />
+            <button id="import-button" class="button primary" type="button">选择 .zip 导入</button>
+            <span id="import-status" role="status" aria-live="polite">请选择上面说明的 .zip 动画包</span>
+          </div>
+          <p class="help">导入成功后会自动切换到新小狗；失败不会影响现有皮肤。导入的是逐帧动画素材，不是 Live2D 模型；请自行确认包内素材的授权与署名。</p>
         </section>
 
         <section class="card" aria-labelledby="skins-title">

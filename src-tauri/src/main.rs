@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod imports;
 mod overlay;
 mod overlay_logic;
 mod settings;
@@ -203,6 +204,10 @@ fn main() {
             overlay::finish_walk,
             overlay::show_context_menu,
             overlay::debug_set_cursor_override,
+            imports::import_skin_package,
+            imports::list_imported_skins,
+            imports::get_imported_skin_manifest,
+            imports::remove_imported_skin,
         ]);
 
     builder

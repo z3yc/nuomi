@@ -1,7 +1,7 @@
 import { frameAt } from './pet-core/sprite-animation';
 import type { PetFrame, PetRenderer, TapArea } from './pet-renderer';
 
-interface SpriteAnimation {
+export interface SpriteAnimation {
   sheet: string;
   frames: number;
   frameWidth: number;
@@ -25,7 +25,7 @@ interface SpriteRoles {
   petMirror?: boolean;
 }
 
-interface SpriteManifest {
+export interface SpriteManifest {
   version: number;
   canvas: [number, number];
   animations: Record<string, SpriteAnimation>;
@@ -91,8 +91,13 @@ export class SpritePetStage implements PetRenderer {
   private dragging = false;
   private onAfterRender: ((frame: PetFrame) => void) | null = null;
 
-  async initialize(host: HTMLElement, manifestUrl: string, timeoutMs = 15000): Promise<void> {
-    const manifest = await loadManifest(manifestUrl, timeoutMs);
+  async initialize(
+    host: HTMLElement,
+    manifestOrUrl: string | SpriteManifest,
+    timeoutMs = 15000
+  ): Promise<void> {
+    const isUrl = typeof manifestOrUrl === 'string';
+    const manifest = isUrl ? await loadManifest(manifestOrUrl, timeoutMs) : manifestOrUrl;
     const roles = manifest.roles ?? XIAOBAI_ROLES;
     const referenced = [
       roles.idle,
@@ -119,12 +124,13 @@ export class SpritePetStage implements PetRenderer {
         );
       })
     ) {
-      throw new Error(`逐帧动画清单无效：${manifestUrl}`);
+      throw new Error('逐帧动画清单无效。');
     }
-    const baseUrl = new URL(manifestUrl, window.location.href);
+    const baseUrl = isUrl ? new URL(manifestOrUrl, window.location.href) : null;
     const loaded = await Promise.all(
       Object.entries(manifest.animations).map(async ([key, animation]) => {
-        const image = await loadImageAsset(new URL(animation.sheet, baseUrl).toString(), timeoutMs);
+        const sheetUrl = baseUrl ? new URL(animation.sheet, baseUrl).toString() : animation.sheet;
+        const image = await loadImageAsset(sheetUrl, timeoutMs);
         return [
           key,
           {
@@ -325,7 +331,7 @@ export class SpritePetStage implements PetRenderer {
   }
 
   setScale(scale: number): void {
-    this.scale = Math.max(0.25, Math.min(1, Number.isFinite(scale) ? scale : 0.6));
+    this.scale = Math.max(0.25, Math.min(1, Number.isFinite(scale) ? scale : 0.3));
   }
 
   setAfterRender(callback: (frame: PetFrame) => void): void {

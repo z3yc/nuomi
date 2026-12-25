@@ -1,6 +1,6 @@
 [package]
 name = "nuomi-pet"
-version = "0.1.8"
+version = "0.1.9"
 description = "Nuomi - a local-first Live2D desktop pet prototype"
 authors = ["Nuomi Pet contributors"]
 edition = "2021"
@@ -14,6 +14,9 @@ tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+base64 = "0.21"
+zip = { version = "0.6", default-features = false, features = ["deflate"] }
+image = { version = "0.25", default-features = false, features = ["png", "webp"] }
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_UI_WindowsAndMessaging",
