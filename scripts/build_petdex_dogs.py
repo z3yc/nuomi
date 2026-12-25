@@ -58,6 +58,24 @@ DOGS = [
         "author": "Ken H.",
         "petdexSlug": "rocky-4",
     },
+    {
+        "id": "yuanyuan-teddy",
+        "source": "yuanyuan",
+        "name": "元元 · 泰迪",
+        "petName": "元元 · 泰迪",
+        "author": "yubin g.",
+        "petdexSlug": "yuanyuan-work",
+        "description": "奶油白卷毛的小泰迪，带粉色项圈；会坐好、举起前爪小跑、挥爪、跳起和安静等待。",
+    },
+    {
+        "id": "pangqiu-cream",
+        "source": "pangqiu",
+        "name": "胖球 · 奶油小狗",
+        "petName": "胖球",
+        "author": "mingke z.",
+        "petdexSlug": "pangqiu",
+        "description": "奶油色、毛茸茸的中国土松小狗；坐着、小跑、抬爪、跳跃和安静等待都齐全。",
+    },
 ]
 
 # Petdex page metadata for the standard 9-state Codex layout. Only rows 0..6
@@ -130,6 +148,7 @@ def main() -> None:
         manifest = {
             "version": 2,
             "name": dog["petName"],
+            "description": dog.get("description", dog["petName"]),
             "source": {
                 "provider": "Petdex",
                 "page": page,
@@ -166,4 +185,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

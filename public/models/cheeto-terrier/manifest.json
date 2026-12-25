@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Cheeto",
+  "description": "Cheeto",
   "source": {
     "provider": "Petdex",
     "page": "https://petdex.dev/pets/cheeto-petdex-prototype",

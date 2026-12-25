@@ -63,6 +63,24 @@ export const SKINS: readonly SkinDefinition[] = [
     kind: 'sprite',
     tag: 'Petdex 社区动画',
     spriteManifest: '/models/rocky-corgi/manifest.json'
+  },
+  {
+    id: 'yuanyuan-teddy',
+    name: '元元 · 泰迪',
+    description: '奶油白卷毛小泰迪，粉色项圈；会坐好、举起前爪小跑、挥爪、跳起和安静等待。',
+    status: 'installed',
+    kind: 'sprite',
+    tag: 'Petdex 社区动画',
+    spriteManifest: '/models/yuanyuan-teddy/manifest.json'
+  },
+  {
+    id: 'pangqiu-cream',
+    name: '胖球 · 奶油小狗',
+    description: '奶油色毛茸茸的中国土松小狗 · 坐着、小跑、抬爪、跳跃和安静等待；软萌插画风。',
+    status: 'installed',
+    kind: 'sprite',
+    tag: 'Petdex 社区动画',
+    spriteManifest: '/models/pangqiu-cream/manifest.json'
   }
 ];
 

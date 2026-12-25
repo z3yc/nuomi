@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Rocky",
+  "description": "Rocky",
   "source": {
     "provider": "Petdex",
     "page": "https://petdex.dev/pets/rocky-4",

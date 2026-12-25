@@ -1,0 +1,133 @@
+{
+  "version": 2,
+  "name": "元元 · 泰迪",
+  "description": "奶油白卷毛的小泰迪，带粉色项圈；会坐好、举起前爪小跑、挥爪、跳起和安静等待。",
+  "source": {
+    "provider": "Petdex",
+    "page": "https://petdex.dev/pets/yuanyuan-work",
+    "petdexSlug": "yuanyuan-work",
+    "author": "yubin g.",
+    "license": "commercial-use-compatible license declared to Petdex; confirm exact license via source page",
+    "retrieved": "2026-12-25",
+    "sourceAssetSha256": "3434abff64e88d5c077f8dde32dd7c7ee3fad66ef325909057bd7fb2f2ebb0bb",
+    "modified": "trimmed to rows 0..6, repacked as lossless WebP; frame pixels unchanged; durations from Petdex display metadata"
+  },
+  "canvas": [
+    192,
+    208
+  ],
+  "roles": {
+    "idle": "idle",
+    "walkRight": "run-right",
+    "walkLeft": "run-left",
+    "pet": "wave",
+    "petMirror": false,
+    "reaction": "jump",
+    "idleVariety": "waiting"
+  },
+  "animations": {
+    "idle": {
+      "sheet": "sheet.webp",
+      "frames": 6,
+      "frameWidth": 192,
+      "frameHeight": 208,
+      "columns": 8,
+      "rowOffset": 0,
+      "durations": [
+        183.33333333333334,
+        183.33333333333334,
+        183.33333333333334,
+        183.33333333333334,
+        183.33333333333334,
+        183.33333333333334
+      ],
+      "loop": true
+    },
+    "run-right": {
+      "sheet": "sheet.webp",
+      "frames": 8,
+      "frameWidth": 192,
+      "frameHeight": 208,
+      "columns": 8,
+      "rowOffset": 1,
+      "durations": [
+        132.5,
+        132.5,
+        132.5,
+        132.5,
+        132.5,
+        132.5,
+        132.5,
+        132.5
+      ],
+      "loop": true
+    },
+    "run-left": {
+      "sheet": "sheet.webp",
+      "frames": 8,
+      "frameWidth": 192,
+      "frameHeight": 208,
+      "columns": 8,
+      "rowOffset": 2,
+      "durations": [
+        132.5,
+        132.5,
+        132.5,
+        132.5,
+        132.5,
+        132.5,
+        132.5,
+        132.5
+      ],
+      "loop": true
+    },
+    "wave": {
+      "sheet": "sheet.webp",
+      "frames": 4,
+      "frameWidth": 192,
+      "frameHeight": 208,
+      "columns": 8,
+      "rowOffset": 3,
+      "durations": [
+        175.0,
+        175.0,
+        175.0,
+        175.0
+      ],
+      "loop": false
+    },
+    "jump": {
+      "sheet": "sheet.webp",
+      "frames": 5,
+      "frameWidth": 192,
+      "frameHeight": 208,
+      "columns": 8,
+      "rowOffset": 4,
+      "durations": [
+        168.0,
+        168.0,
+        168.0,
+        168.0,
+        168.0
+      ],
+      "loop": false
+    },
+    "waiting": {
+      "sheet": "sheet.webp",
+      "frames": 6,
+      "frameWidth": 192,
+      "frameHeight": 208,
+      "columns": 8,
+      "rowOffset": 6,
+      "durations": [
+        168.33333333333334,
+        168.33333333333334,
+        168.33333333333334,
+        168.33333333333334,
+        168.33333333333334,
+        168.33333333333334
+      ],
+      "loop": false
+    }
+  }
+}

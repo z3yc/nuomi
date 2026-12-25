@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.10-prototype — 2026-12-25
+
+### Added
+
+- Two more built-in frame-animated dogs with a XiaoBai-like soft cream look:
+  **元元 · 泰迪** (`yuanyuan-teddy`, by yubin g.) and **胖球 · 奶油小狗**
+  (`pangqiu-cream`, by mingke z.), both from the Petdex commercial-declared
+  catalog. Six installed sprite skins total; no placeholders.
+- Both use the same six State roles (idle, run-right/left, wave, jump, waiting)
+  via `scripts/build_petdex_dogs.py` (trimmed lossless WebP, 1536×1456).
+- Whitelist/skin tests/settings help/footer and six-dog preview updated.
+
 ## 0.1.9-prototype — 2026-12-25
 
 ### Added

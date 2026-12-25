@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Dandelion",
+  "description": "Dandelion",
   "source": {
     "provider": "Petdex",
     "page": "https://petdex.dev/pets/dandelion",

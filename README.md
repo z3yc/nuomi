@@ -1,16 +1,17 @@
 # 糯米桌宠 · Windows 桌面宠物技术样机
 
-基于 **Tauri 2 + Canvas 2D** 的 Windows 透明桌面宠物。应用内置 **4 只可交互的逐帧动画小狗**：
-默认的 **小白 · 比熊犬**（Apache-2.0 开源）以及 **蒲公英 · 萨摩耶**、**奇多 · 约克夏**、
-**洛奇 · 柯基**（三只 Petdex 社区狗角色）。原来的两个照片狗、Haru 示例和两个“模型未安装”
+基于 **Tauri 2 + Canvas 2D** 的 Windows 透明桌面宠物。应用内置 **6 只可交互的逐帧动画小狗**：
+默认的 **小白 · 比熊犬**（Apache-2.0 开源）以及 **元元 · 泰迪**、**胖球 · 奶油小狗**、
+**蒲公英 · 萨摩耶**、**奇多 · 约克夏**、**洛奇 · 柯基**（后五只为 Petdex 社区狗角色）。
+原来的两个照片狗、Haru 示例和两个“模型未安装”
 占位卡片已全部移除，不再是内置皮肤。
 
-![四只应用自带小狗：小白、蒲公英、奇多、洛奇](docs/evidence/dogs-preview.png)
+![六只应用自带小狗：小白、元元、胖球、蒲公英、奇多、洛奇](docs/evidence/dogs-preview.png)
 
 > 图片是真实 Canvas 透明帧合成到演示背景上的预览，不是整屏截图。
 > 设置页见 [`docs/evidence/settings.png`](docs/evidence/settings.png)。
 
-## 当前状态（v0.1.9-prototype）
+## 当前状态（v0.1.10-prototype）
 
 开发机：Windows 10 家庭中文版 19045 x64。目标安装机器是 Windows 11 家庭中文版 26H2 x64
 （用户截图 build 26300.10251）；**本机验证不能替代 Win11 实机验收**。
@@ -18,16 +19,16 @@
 已实现并验证：
 
 - 透明、无边框、置顶、不显示在任务栏的窗口；**打开默认 30%**，范围 **25%–100%**
-- **四只内置狗全部已安装、可交互**：
+- **六只内置狗全部已安装、可交互**（新增奶油卷毛泰迪元元、毛茸茸胖球）：
   - 点头部 → “摸摸头～”，播放各角色的挥手/伸爪回应（单次）
   - 点身体 → 小跳一下，显示“好舒服呀！”
   - 右键或托盘“去散步” → 用各自原画步态沿桌面底部实际行走约 5 秒，点击可停；结束时保存位置
   - 安静待机 9–15.5 秒会随机出现张望（小白）或 wait 动画（Petdex 狗）
-  - 小白拖动时四肢悬空轻摆；Petdex 三只没有拖动专属动作，拖动时保持待机，不伪造动作
+  - 小白拖动时四肢悬空轻摆；Petdex 五只没有拖动专属动作，拖动时保持待机，不伪造动作
 - **消息气泡跟随**：按实际渲染 alpha 掩模的最上方有效像素定位，底边悬在宠物上方约 10px，
   带向下尖角；跳起/挥手/走动时随轮廓更新，原生窗口移动时随窗口一起走
 - **设置即时生效，不用保存**：大小、置顶、自启、皮肤单选均立即写盘并应用
-- 皮肤清单只有 4 只内置狗，无照片测试、Live2D 示例或未安装占位
+- 皮肤清单只有 6 只内置狗，无照片测试、Live2D 示例或未安装占位
 - **导入小狗**（设置页）：从本地选 `.zip`；仅支持 Petdex/Codex 宠物包或糯米动画包，
   不支持类型会在选择前后明确提示并拒绝
 - 左键拖动、松开保存位置、启动恢复位置、右下角复位；**按可见小狗轮廓 clamp，能拖到屏幕左右端**
@@ -41,6 +42,7 @@
 - 全屏应用避让、自动更新、安装包代码签名
 
 验证记录：
+[v0.1.10 再添两只奶油小狗](docs/verification/2026-12-25-v0.1.10-more-cream-dogs.md) ·
 [v0.1.9 默认 30% 与导入](docs/verification/2026-12-25-v0.1.9-import-and-30-percent.md) ·
 [v0.1.8 可见轮廓边界拖动](docs/verification/2026-12-25-v0.1.8-edge-drag.md) ·
 [v0.1.7 四只内置狗](docs/verification/2026-12-25-v0.1.7-built-in-dogs.md) ·
@@ -72,8 +74,10 @@
 | `dandelion-samoyed` **蒲公英 · 萨摩耶** | 奶油白长毛萨摩耶；**Jason D.** | [Petdex / dandelion](https://petdex.dev/pets/dandelion)，声明可商用许可* | idle 6 帧、run-right/left 各 8 帧、wave 4 帧、jump 5 帧、waiting 6 帧 |
 | `cheeto-terrier` **奇多 · 约克夏** | 棕黑毛写实风约克夏梗；**lydia-kim** | [Petdex / cheeto](https://petdex.dev/pets/cheeto-petdex-prototype)，声明可商用许可* | 同上 |
 | `rocky-corgi` **洛奇 · 柯基** | 黑棕白大耳卡迪根柯基、蓝眼、手绘粗描边；**Ken H.** | [Petdex / rocky](https://petdex.dev/pets/rocky-4)，声明可商用许可* | 同上 |
+| `yuanyuan-teddy` **元元 · 泰迪** | 奶油白卷毛小泰迪、粉项圈、吐舌；**yubin g.** | [Petdex / yuanyuan-work](https://petdex.dev/pets/yuanyuan-work)，声明可商用许可* | 同上 |
+| `pangqiu-cream` **胖球 · 奶油小狗** | 奶油色毛茸茸小狗、棕耳卷尾；**mingke z.** | [Petdex / pangqiu](https://petdex.dev/pets/pangqiu)，声明可商用许可* | 同上 |
 
-\* 三只 Petdex 狗通过 Petdex `commercial=1` 筛选选出，该筛选只包含作者声明了
+\* 五只 Petdex 狗通过 Petdex `commercial=1` 筛选选出，该筛选只包含作者声明了
 CC0 / CC-BY / CC-BY-SA 等可商用许可的宠物；Petdex 公共接口不返回具体是哪一个许可类型。
 在对外商业再分发前请向来源页/作者确认确切许可。详见
 [`licenses/Petdex-dogs-NOTICE.txt`](licenses/Petdex-dogs-NOTICE.txt)、
@@ -88,7 +92,7 @@ CC0 / CC-BY / CC-BY-SA 等可商用许可的宠物；Petdex 公共接口不返�
 
 ## 逐帧动画状态机
 
-[`src/sprite-pet-stage.ts`](src/sprite-pet-stage.ts) 的 `SpritePetStage` 统一渲染四只狗：
+[`src/sprite-pet-stage.ts`](src/sprite-pet-stage.ts) 的 `SpritePetStage` 统一渲染六只狗：
 
 - 每个皮肤的 `manifest.json` 用 `roles` 指定：
   `idle`、`walkRight`、`walkLeft`（可选，没有则镜像右行）、`pet`（点头部/摸摸头）、
@@ -128,7 +132,7 @@ python scripts/build_petdex_dogs.py --source-dir C:\path\to\petdex-dogs
 
 `src/main.ts` 在每次发布 alpha 掩模（约 110ms）时求最上方有效像素行及中心 x，作为
 `speechAnchor`。`positionBubble()` 把气泡底边放到锚点上方 10px，并限制在窗口内；CSS 三角尾巴
-指向宠物。因锚点来自真实轮廓，对四只狗、起跳、挥手、步态和窗口移动都生效。
+指向宠物。因锚点来自真实轮廓，对六只狗、起跳、挥手、步态和窗口移动都生效。
 
 证据：`docs/evidence/xiaobai-petting-alpha.png`、`docs/evidence/xiaobai-walking-alpha.png`、
 `docs/evidence/dandelion-wave-alpha.png`、`docs/evidence/dogs-preview.png`。
@@ -152,7 +156,7 @@ pnpm tauri dev
 .\scripts\verify.ps1
 ```
 
-v0.1.9 验证结果：
+v0.1.10 验证结果：
 
 - Vitest：**35 通过**（sprite-animation 4、skins 4、其余 27）
 - Cargo：**21 通过**（新增 3 项导入校验/转换与 1 项 imported-id 设置测试；含边界测试）
@@ -164,38 +168,40 @@ v0.1.9 验证结果：
 `triggerReaction()`、`triggerPetting()`、`walk()`、`startWalk(dir, ms)`、`stopWalk()`、
 `setDragging(bool)`、`debugSetScale(scale)`。
 
-## 本机测试安装包（v0.1.9）
+## 本机测试安装包（v0.1.10）
 
-有效产物在 `artifacts/v0.1.9-prototype/`，不纳入 Git 历史，对应标签 `v0.1.9-prototype`：
+有效产物在 `artifacts/v0.1.10-prototype/`，不纳入 Git 历史，对应标签 `v0.1.10-prototype`：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `Nuomi-Pet-0.1.9-prototype-x64-setup.exe` | 15,941,717 字节 | `0da2e5fb7add6a52a119eabc0bf58e3f5f50b1983217c5bcb899d1491a8f38bd` |
-| `Nuomi-Pet-0.1.9-prototype-x64-portable.zip` | 18,107,560 字节 | `ba6ee58d5d88ef760ac0493025c5b1ec5f86783d7245f2f7b5722a7880ff3d89` |
+| `Nuomi-Pet-0.1.10-prototype-x64-setup.exe` | 18,158,398 字节 | `425dbf682199d7832a684eb5c154aa098d725aebb55680fb2d37cd7fd08f3e5d` |
+| `Nuomi-Pet-0.1.10-prototype-x64-portable.zip` | 20,313,116 字节 | `c1e7c3d5653a07453a4b71ca9a760834f47a08e461ecf7229a9291976fc3614c` |
 
-便携版含 `nuomi-pet.exe` 37,238,829 字节、`WebView2Loader.dll` 160,880 字节。
-**未签名、未在 Windows 11 实机验证。** 本机已验证静默安装/卸载（v0.1.9，退出码 0）。
-Release 已验证默认 30%、导入 `choco.zip` 后加载为 imported 皮肤、通过设置删除后回默认小白。
-最终本机配置为默认小白、30%，导入目录为空，位置 (1499,203)。
+便携版含 `nuomi-pet.exe` 39,444,105 字节、`WebView2Loader.dll` 160,880 字节。
+**未签名、未在 Windows 11 实机验证。** 本机已验证静默安装/卸载（v0.1.10，退出码 0）。
+Release 已验证新增元元/胖球加载为 idle 6 帧、设置页列出 6 只狗、默认小白保持 30%；
+导入功能继续可用。最终本机配置为默认小白、30%，导入目录为空，位置 (1499,203)。
 
 ## 目录结构
 
 ```text
 src/
   main.ts                  透明舞台、alpha 掩码、气泡锚点、指针交互、walk IPC
-  sprite-pet-stage.ts      通用逐帧动画状态机（4 只内置狗共用）
+  sprite-pet-stage.ts      通用逐帧动画状态机（6 只内置狗共用）
   pet-core/sprite-animation.ts  逐帧时长→帧索引
   pet-core/__tests__/      动画时间、皮肤清单、气泡等测试
-  skins.ts                 四只内置狗的单一清单来源
+  skins.ts                 六只内置狗的单一清单来源
 src-tauri/src/
   overlay.rs               Win32 光标/穿透/拖动 + walk_margins/move_pet_by/finish_walk
-  settings.rs              设置持久化；SUPPORTED_SKINS 为四只内置狗
+  settings.rs              设置持久化；SUPPORTED_SKINS 为六只内置狗
   tray.rs / main.rs        托盘、右键菜单、pet-command（pet/walk）
 public/models/
   xiaobai-bichon/          Apache-2.0 开源动画图集 + manifest + NOTICE
   dandelion-samoyed/       萨摩耶（Petdex）图集 + manifest + NOTICE
   cheeto-terrier/          约克夏（Petdex）
   rocky-corgi/             柯基（Petdex）
+  yuanyuan-teddy/          泰迪（Petdex）
+  pangqiu-cream/           奶油小狗（Petdex）
 licenses/                  XiaoBai、Petdex 狗声明、Live2D SDK 存档许可
 scripts/                   env、verify、CDP、小白/Petdex 图集重建；旧照片脚本仅存档
 docs/evidence/             阵容与互动截图；docs/verification/ 验收
@@ -204,7 +210,8 @@ docs/evidence/             阵容与互动截图；docs/verification/ 验收
 ## 许可摘要
 
 - **XiaoBai / 小白**：Copyright 2026 bhunter0921，Apache-2.0；保留 LICENSE、NOTICE 和修改说明。
-- **Petdex 狗**：Dandelion © Jason D.、Cheeto © lydia-kim、Rocky © Ken H.；均经 Petdex 的
+- **Petdex 狗**：Dandelion © Jason D.、Cheeto © lydia-kim、Rocky © Ken H.、
+  元元 © yubin g.、胖球 © mingke z.；均经 Petdex 的
   可商用声明筛选。具体许可类型未由公共 API 返回，商业再分发前需确认；请保留作者署名与来源链接。
 - **Live2D SDK**：仍随依赖存档（未删除源码；无当前内置皮肤使用）。若将来重新启用 Live2D，
   须按 `THIRD_PARTY_NOTICES.md` 与 `licenses/` 中条款使用。

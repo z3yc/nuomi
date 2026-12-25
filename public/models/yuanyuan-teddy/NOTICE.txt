@@ -1,0 +1,4 @@
+元元 · 泰迪 — yubin g.
+Source: https://petdex.dev/pets/yuanyuan-work
+License: commercial-use-compatible license declared to Petdex; exact license not exposed by public manifest.
+Modification: trimmed to rows 0..6, repacked as lossless WebP, original frame pixels preserved.
