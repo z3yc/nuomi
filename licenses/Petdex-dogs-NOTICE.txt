@@ -12,7 +12,3 @@ before redistribution beyond personal use.
 - **洛奇 · 柯基** (`rocky-4`) — by **Ken H.**; https://petdex.dev/pets/rocky-4
 - **元元 · 泰迪** (`yuanyuan-work`) — by **yubin g.**; https://petdex.dev/pets/yuanyuan-work
 - **胖球 · 奶油小狗** (`pangqiu`) — by **mingke z.**; https://petdex.dev/pets/pangqiu
-- **大圣 · 暹罗小猫** (`dasheng-2`) — by **Jasmine S.**; https://petdex.dev/pets/dasheng-2
-- **Tisha · 长毛猫** (`tisha`) — by **Dmitry I.**; https://petdex.dev/pets/tisha
-- **奶球 · 英短小猫** (`milkball-2`) — by **vernal m.**; https://petdex.dev/pets/milkball-2
-- **胖福 · 狸花猫** (`huahua-tabby`) — by **wyii**; https://petdex.dev/pets/huahua-tabby

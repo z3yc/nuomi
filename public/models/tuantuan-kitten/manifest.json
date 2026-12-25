@@ -1,16 +1,15 @@
 {
   "version": 2,
-  "name": "奶球",
-  "description": "圆脸浅灰白小猫、绿眼睛、慵懒软萌；会坐好、迈步、抬爪、小跳和安静等待。",
+  "name": "团团",
+  "description": "橘白短毛小猫，奶呼呼的圆脸：会坐好、小跑、抬爪、小跳和安静等待。",
   "source": {
-    "provider": "Petdex",
-    "page": "https://petdex.dev/pets/milkball-2",
-    "petdexSlug": "milkball-2",
-    "author": "vernal m.",
-    "license": "commercial-use-compatible license declared to Petdex; confirm exact license via source page",
+    "provider": "Codex Pet community / author GitHub",
+    "repo": "https://github.com/JbBom/tuantuan-codex-pet",
+    "author": "JbBom",
+    "license": "MIT",
     "retrieved": "2026-12-25",
-    "sourceAssetSha256": "d7e070d53514f04bef74a7a09b2dcc9fdaf204d5a71c3c280b713b0a40b19512",
-    "modified": "trimmed to rows 0..6, repacked as lossless WebP; frame pixels unchanged; durations from Petdex display metadata"
+    "sourceAssetSha256": "1b3b74e0688ad5db0b1e242eee4aa6facc746456f66cfe810877813b3ef65b62",
+    "modified": "trimmed to rows 0..6, repacked as lossless WebP; frame pixels unchanged; durations from Codex Pet standard rows"
   },
   "canvas": [
     192,

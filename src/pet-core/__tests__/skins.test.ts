@@ -20,10 +20,8 @@ describe('skin manifest', () => {
       'rocky-corgi',
       'yuanyuan-teddy',
       'pangqiu-cream',
-      'dasheng-siamese',
-      'tisha-longhair',
-      'milkball-british',
-      'pangfu-tabby'
+      'tuantuan-kitten',
+      'tianhuahua-calico'
     ]);
     for (const skin of SKINS) {
       expect(skin.status).toBe('installed');

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.14-prototype — 2026-12-25
+
+### Changed
+
+- Replaced the four Petdex commercial-declaration cats (大圣 / Tisha / 奶球 / 胖福)
+  with **genuinely MIT-licensed** cats whose authors' own repositories include
+  an MIT `LICENSE`:
+  - **团团 · 橘白小猫** (`tuantuan-kitten`, JbBom)
+  - **天花花 · 三花小猫** (`tianhuahua-calico`, D1a0y1bb)
+  Both show the `MIT 开源` tag in settings, like XiaoBai’s `Apache-2.0 开源`.
+  Added full MIT texts and NOTICE files; removed old Petdex-cat assets/naming.
+- Removed the experimental Arya cat after user feedback (assets, skin,
+  whitelist, license, evidence and build-script support all deleted).
+- Removed the “技术样机” wording from visible UI: settings header is now
+  `设置 · v0.1.14 · 更改即时生效`; window/title/tray/debug HUD say `糯米桌宠`.
+- Built-in cast is now **8** (6 dogs + 2 MIT cats); whitelist/tests updated.
+
 ## 0.1.13-prototype — 2026-12-25
 
 ### Added

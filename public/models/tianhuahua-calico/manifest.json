@@ -1,16 +1,15 @@
 {
   "version": 2,
-  "name": "大圣",
-  "description": "奶油白、深色重点色的小暹罗猫，蓝眼睛、金铃铛；会坐好、小跑、抬爪、跳跃和等待。",
+  "name": "天花花",
+  "description": "圆滚滚的三花小猫，困困的眼神；像素风，会小跑、抬爪、跳起和安静等待。",
   "source": {
-    "provider": "Petdex",
-    "page": "https://petdex.dev/pets/dasheng-2",
-    "petdexSlug": "dasheng-2",
-    "author": "Jasmine S.",
-    "license": "commercial-use-compatible license declared to Petdex; confirm exact license via source page",
+    "provider": "Codex Pet community / author GitHub",
+    "repo": "https://github.com/D1a0y1bb/Tian-Hua-Hua-Codex-Pet",
+    "author": "D1a0y1bb",
+    "license": "MIT",
     "retrieved": "2026-12-25",
-    "sourceAssetSha256": "1dfcffa61793f7da6463ee65babda6200b8d9f82c17d1dac087ac656aa8cd0ca",
-    "modified": "trimmed to rows 0..6, repacked as lossless WebP; frame pixels unchanged; durations from Petdex display metadata"
+    "sourceAssetSha256": "5aaa783e17577b92ebdfd2070c95916245be0c378ac6931ef7fa98bb99cb6dc6",
+    "modified": "trimmed to rows 0..6, repacked as lossless WebP; frame pixels unchanged; durations from Codex Pet standard rows"
   },
   "canvas": [
     192,

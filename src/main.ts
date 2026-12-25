@@ -295,7 +295,7 @@ function updateHud(): void {
   const cursor = lastCursor;
   const fps = lastFrame.fps;
   const hud = [
-    `糯米桌宠 · 技术样机 · ${getInstalledSkin(settings.skinId, importedSkins).name}`,
+    `糯米桌宠 · ${getInstalledSkin(settings.skinId, importedSkins).name}`,
     `FPS ${fps} · 更新 ${(lastFrame.deltaSeconds * 1000).toFixed(0)}ms · 蒙版 ${maskSolidCells}/${MASK_WIDTH * MASK_HEIGHT}`,
     cursor
       ? `光标 u=${cursor.u.toFixed(3)} v=${cursor.v.toFixed(3)} · rel ${cursor.relX},${cursor.relY}/${cursor.windowWidth}×${cursor.windowHeight}`

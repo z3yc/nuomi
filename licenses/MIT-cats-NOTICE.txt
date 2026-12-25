@@ -1,0 +1,9 @@
+# MIT-licensed cats used by Nuomi Pet
+
+These two cats have explicit MIT licenses from their original authors'
+repositories (not just a marketplace commercial-use declaration).
+Artwork was repacked without redrawing frame pixels; full license texts
+are reproduced under licenses/ and in each model folder.
+
+- 团团 — JbBom: https://github.com/JbBom/tuantuan-codex-pet (MIT; trims rows 0..6)
+- 天花花 — D1a0y1bb: https://github.com/D1a0y1bb/Tian-Hua-Hua-Codex-Pet (MIT; trims rows 0..6)
