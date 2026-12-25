@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.7-prototype — 2026-12-25
+
+### Changed
+
+- **Built-in cast is now four frame-animated dog characters, all installed:**
+  XiaoBai (Bichon), Dandelion (Samoyed), Cheeto (Yorkshire Terrier) and Rocky
+  (Cardigan Welsh Corgi). Removed the two photo-derived dogs, Haru, both
+  not-installed placeholders and their model asset folders.
+- Added three Petdex community dogs (authors Jason D., lydia-kim and Ken H.),
+  found through Petdex's commercial-use-declared filter; credits, source pages,
+  modifications and license caveat are recorded in NOTICE files and docs.
+- Generic `SpritePetStage` with manifest `roles` (idle / walk left+right / pet /
+  reaction / drag / idle variety), shared-atlas `rowOffset`, and aspect-correct
+  drawing for the 192×208 Petdex cells. XiaoBai keeps its mirror-pet, roam,
+  drag and look-around behaviour via role mapping.
+- Petdex packs trimmed to the six states used and repacked as lossless WebP;
+  they walk via their own run-left/run-right rows and do not fake a drag animation.
+
 ## 0.1.6-prototype — 2026-12-24
 
 ### Changed

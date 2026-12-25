@@ -4,7 +4,7 @@ import { listen } from '@tauri-apps/api/event';
 import { PetStage } from './live2d/petstage';
 import { PhotoStage } from './photo-stage';
 import { PhotoPuppetStage } from './photo-puppet-stage';
-import { XiaoBaiStage } from './xiaobai-stage';
+import { SpritePetStage } from './sprite-pet-stage';
 import { chooseBubble, type BubbleKind } from './pet-core/bubble';
 import { computeGaze, type GazeTarget } from './pet-core/gaze';
 import type { CursorEvent, PetSettings } from './pet-settings';
@@ -336,7 +336,7 @@ async function boot(): Promise<void> {
     const skin = getInstalledSkin(initialSettings.skinId);
     if (skin.kind === 'sprite') {
       if (!skin.spriteManifest) throw new Error(`动画皮肤 ${skin.id} 缺少 sprite 清单。`);
-      const spriteStage = new XiaoBaiStage();
+      const spriteStage = new SpritePetStage();
       await spriteStage.initialize(stageHost, skin.spriteManifest);
       stage = spriteStage;
     } else if (skin.kind === 'photo-puppet') {

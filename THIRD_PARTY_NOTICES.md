@@ -6,8 +6,8 @@ This prototype vendors or embeds the following official Live2D components for de
 |---|---|---|---|
 | Cubism SDK for Web (framework, shaders, Core) | <https://www.live2d.com/en/sdk/download/web/> | Official `CubismSdkForWeb-5-r.5.zip` downloaded 2026-12-24 | `src/vendor/cubism-framework/LICENSE.md`, `licenses/CubismCore-LICENSE.md`, `licenses/CubismSdkForWeb-5-r.5-LICENSE.md` |
 | Cubism SDK for Web sample structure (Haru loader adapted) | <https://github.com/Live2D/CubismWebSamples> | `b7d5a30d92e545d06fa85fc3732fd7b3ac06be84` | `licenses/CubismWebSamples-LICENSE.md` |
-| Haru sample model | CubismWebSamples `Samples/Resources/Haru` | commit above | Live2D sample data terms below |
 | XiaoBai / 小白 Bichon desktop-pet animations | <https://github.com/bhunter0921/XiaoBai-Public> | commit `491ee5a9e6aa79193f76701a0f8ea7ebd8ac3d0f` (v0.2.0 RC1) | `licenses/XiaoBai-Apache-2.0.txt`, `licenses/XiaoBai-NOTICE.txt` |
+| Petdex community dogs: Dandelion, Cheeto, Rocky | <https://petdex.dev> — pages [dandelion](https://petdex.dev/pets/dandelion), [cheeto](https://petdex.dev/pets/cheeto-petdex-prototype), [rocky](https://petdex.dev/pets/rocky-4) | retrieved 2026-12-25 | `licenses/Petdex-dogs-NOTICE.txt` and per-skin `NOTICE.txt` |
 
 Live2D and Cubism are trademarks of Live2D Inc. This project is not endorsed by or affiliated with Live2D Inc.
 
@@ -24,13 +24,26 @@ The full Apache-2.0 text and upstream NOTICE are reproduced under `licenses/`.
 XiaoBai is frame-animated artwork, not a Live2D model, and this project is not
 presented as an official XiaoBai product.
 
-## Sample data notice
+## Removed legacy content
 
-Haru is a Live2D original sample character. During development and verification the following notice is required by the [Terms of Use for Live2D Cubism Sample Data](https://www.live2d.com/en/learn/sample/model-terms/):
+In v0.1.7 the Haru sample model, the photo-derived skins (standing/cozy dogs),
+the Live2D Wanko evaluation assets and the two not-installed placeholders were
+removed from the built-in cast; their files are not included in current builds.
+The legacy Live2D SDK framework code remains vendored for history only and no
+skin currently invokes it. The old sample data notice no longer applies to the
+shipped v0.1.7 assets.
 
-> This content uses sample data owned and copyrighted by Live2D Inc. The sample data are utilized in accordance with terms and conditions set by Live2D Inc. This content itself is created at the author’s sole discretion.
+## Petdex community dogs
 
-Haru is a placeholder for engineering verification only. Replace it with a properly licensed production model before distributing the product. Do not redistribute the sample data as a standalone asset pack.
+Dandelion (Samoyed by **Jason D.**), Cheeto (Yorkshire Terrier by **lydia-kim**)
+and Rocky (Cardigan Welsh Corgi by **Ken H.**) were selected from
+<https://petdex.dev> using its `commercial=1` filter, which only includes pets
+whose submitters declared a commercial-use-compatible license (CC0, CC-BY or
+CC-BY-SA). The public Petdex manifest does not reveal the exact license choice;
+confirm with the source page or creator before redistributing outside personal
+use. Nuomi Pet only trimmed the pack to rows 0–6, repacked them as lossless WebP,
+and mapped the existing states to interactions; the artwork was not redrawn.
+See `licenses/Petdex-dogs-NOTICE.txt` and each skin's `NOTICE.txt` for credits.
 
 ## SDK publication license
 

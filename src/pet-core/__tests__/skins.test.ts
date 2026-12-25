@@ -12,39 +12,29 @@ describe('skin manifest', () => {
     });
   });
 
-  it('keeps the primary photo dog as a non-default 2.5D puppet', () => {
-    expect(getInstalledSkin('photo-primary')).toMatchObject({
-      id: 'photo-primary',
-      kind: 'photo-puppet',
-      status: 'installed',
-      imagePath: '/models/photo-primary/dog.png',
-      puppetManifest: '/models/photo-primary/puppet/puppet.json'
-    });
-  });
-
-  it('installs the second dog photo as an independent backup test skin', () => {
-    expect(getInstalledSkin('photo-cozy')).toMatchObject({
-      id: 'photo-cozy',
-      kind: 'photo-test',
-      status: 'installed',
-      imagePath: '/models/photo-cozy/dog.png'
-    });
-  });
-
-  it('keeps Haru available for Live2D feature comparison', () => {
-    expect(getInstalledSkin('haru-sample')).toMatchObject({
-      id: 'haru-sample',
-      kind: 'live2d',
-      status: 'installed'
-    });
-  });
-
-  it('falls back to the default animated skin for the still-uninstalled rigged skins', () => {
-    expect(getInstalledSkin('maltese-primary').id).toBe('xiaobai-bichon');
-    expect(getInstalledSkin('maltese-cozy').id).toBe('xiaobai-bichon');
-    expect(SKINS.filter(skin => skin.status === 'not-installed').map(skin => skin.id)).toEqual([
-      'maltese-primary',
-      'maltese-cozy'
+  it('ships every built-in dog as an installed frame-animation skin', () => {
+    expect(SKINS.map(skin => skin.id)).toEqual([
+      'xiaobai-bichon',
+      'dandelion-samoyed',
+      'cheeto-terrier',
+      'rocky-corgi'
     ]);
+    for (const skin of SKINS) {
+      expect(skin.status).toBe('installed');
+      expect(skin.kind).toBe('sprite');
+      expect(skin.spriteManifest).toMatch(/^\/models\/.+\.json$/);
+      expect(skin.name.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('has no photo, Live2D or not-installed placeholder cards left', () => {
+    expect(SKINS.some(skin => skin.status === 'not-installed')).toBe(false);
+    expect(SKINS.some(skin => skin.kind === 'live2d' || skin.kind.startsWith('photo-'))).toBe(false);
+    expect(SKINS.some(skin => /穿衣|趴卧|Haru|绑定|照片/.test(skin.name))).toBe(false);
+  });
+
+  it('falls back to the default animated skin for an unknown id', () => {
+    expect(getInstalledSkin('maltese-primary').id).toBe('xiaobai-bichon');
+    expect(getInstalledSkin('haru-sample').id).toBe('xiaobai-bichon');
   });
 });

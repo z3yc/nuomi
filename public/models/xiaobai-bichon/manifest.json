@@ -218,5 +218,14 @@
       "sourceFile": "c01-look-around-v0.1.apng",
       "sourceSha256": "9b9bec1d7a06e930cee37317d233b523fdd32635a9863376484dd640d7a53970"
     }
+  },
+  "roles": {
+    "idle": "idle",
+    "walkRight": "roam",
+    "pet": "click-left",
+    "reaction": "double-jump",
+    "drag": "drag",
+    "idleVariety": "look-around",
+    "petMirror": true
   }
 }

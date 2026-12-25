@@ -1,6 +1,6 @@
 [package]
 name = "nuomi-pet"
-version = "0.1.6"
+version = "0.1.7"
 description = "Nuomi - a local-first Live2D desktop pet prototype"
 authors = ["Nuomi Pet contributors"]
 edition = "2021"

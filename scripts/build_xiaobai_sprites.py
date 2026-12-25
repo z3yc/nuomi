@@ -118,6 +118,15 @@ def main() -> None:
             "modified": "APNG frames repacked into lossless WebP sprite sheets; delays preserved.",
         },
         "canvas": canvas,
+        "roles": {
+            "idle": "idle",
+            "walkRight": "roam",
+            "pet": "click-left",
+            "reaction": "double-jump",
+            "drag": "drag",
+            "idleVariety": "look-around",
+            "petMirror": True,
+        },
         "animations": animations,
     }
     (OUT / "manifest.json").write_text(

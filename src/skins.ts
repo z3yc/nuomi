@@ -1,5 +1,4 @@
 import type { GazeCalibration } from './pet-core/gaze';
-import { HARU_GAZE } from './pet-core/gaze';
 
 export type SkinKind = 'live2d' | 'photo-test' | 'photo-puppet' | 'sprite';
 
@@ -10,13 +9,11 @@ export interface SkinDefinition {
   status: 'installed' | 'not-installed';
   kind: SkinKind;
   tag: string;
-  /** Live2D skins */
+  /** Legacy Live2D/photo fields are kept on the interface for old manifests. */
   modelDir?: string;
   modelJson?: string;
   gaze?: GazeCalibration;
-  /** Static photo-test skins; image is a transparent 760x1080 canvas. */
   imagePath?: string;
-  /** Layered 2.5D photo-puppet manifest. */
   puppetManifest?: string;
   /** Frame-animation skin manifest (authored sprite sheets). */
   spriteManifest?: string;
@@ -25,67 +22,45 @@ export interface SkinDefinition {
 export const DEFAULT_SKIN_ID = 'xiaobai-bichon';
 
 /**
- * Single runtime source of truth for available skins.
- *
- * The two photo-test entries use the user's JPG references directly as an
- * engineering stopgap; they do not do Live2D gaze/blink/breath. The rigged
- * Maltese entries stay disabled until layered artwork and `.moc3` rigs exist.
+ * Built-in cast: every entry is an installed, frame-animated dog with its own
+ * authored states. No photo-derived or Live2D placeholders are shipped here.
  */
 export const SKINS: readonly SkinDefinition[] = [
   {
     id: 'xiaobai-bichon',
-    name: '小白 · 比熊犬（开源动画）',
-    description: 'Apache-2.0 开源动画：待机眨眼、自然步态散步、伸爪回应、悬空晃动、小跳与探头张望。',
+    name: '小白 · 比熊犬',
+    description: 'Apache-2.0 开源动画 · 待机眨眼摇尾、自然步态、伸爪回应、悬空晃动、小跳与探头张望。',
     status: 'installed',
     kind: 'sprite',
-    tag: '开源逐帧动画',
+    tag: 'Apache-2.0 开源',
     spriteManifest: '/models/xiaobai-bichon/manifest.json'
   },
   {
-    id: 'photo-primary',
-    name: '穿衣站立小狗',
-    description: '2.5D 照片木偶 · 保留眨眼、眼神跟随、呼吸与基础点击反应；不是 Live2D 导出模型。',
+    id: 'dandelion-samoyed',
+    name: '蒲公英 · 萨摩耶',
+    description: '奶油白长毛萨摩耶 · 坐姿待机、轻快小跑、抬爪挥手、开心小跳与安静等待。',
     status: 'installed',
-    kind: 'photo-puppet',
-    tag: '2.5D 可动',
-    imagePath: '/models/photo-primary/dog.png',
-    puppetManifest: '/models/photo-primary/puppet/puppet.json'
+    kind: 'sprite',
+    tag: 'Petdex 社区动画',
+    spriteManifest: '/models/dandelion-samoyed/manifest.json'
   },
   {
-    id: 'photo-cozy',
-    name: '趴卧小狗',
-    description: '备用皮肤 · 用第二张正面照直接抠图，可切换对比；不是 Live2D。',
+    id: 'cheeto-terrier',
+    name: '奇多 · 约克夏',
+    description: '写实风约克夏朋友 · 甩尾待机、自然小跑、抬爪挥手、跃起和等待；毛色棕黑。',
     status: 'installed',
-    kind: 'photo-test',
-    tag: '照片测试',
-    imagePath: '/models/photo-cozy/dog.png'
+    kind: 'sprite',
+    tag: 'Petdex 社区动画',
+    spriteManifest: '/models/cheeto-terrier/manifest.json'
   },
   {
-    id: 'haru-sample',
-    name: 'Haru（官方示例）',
-    description: '用于验证呼吸、眨眼、视线跟随、物理和表情的 Live2D 样例。',
+    id: 'rocky-corgi',
+    name: '洛奇 · 柯基',
+    description: '大耳朵卡迪根柯基 · 黑棕白配色、蓝色眼睛；会坐好、跑动、抬爪和小跳，带手绘描边。',
     status: 'installed',
-    kind: 'live2d',
-    tag: '官方示例',
-    modelDir: '/models/Haru/',
-    modelJson: 'Haru.model3.json',
-    gaze: HARU_GAZE
-  },
-  {
-    id: 'maltese-primary',
-    name: '穿衣小狗的正式绑定',
-    description: '正式主形态 · 等待分层 PSD、Cubism 绑定与 .moc3；当前先使用上方照片测试版。',
-    status: 'not-installed',
-    kind: 'live2d',
-    tag: '模型未安装'
-  },
-  {
-    id: 'maltese-cozy',
-    name: '趴卧小狗的正式绑定',
-    description: '独立备用皮肤 · 等待分层 PSD、Cubism 绑定与 .moc3；当前先使用上方照片测试版。',
-    status: 'not-installed',
-    kind: 'live2d',
-    tag: '模型未安装'
+    kind: 'sprite',
+    tag: 'Petdex 社区动画',
+    spriteManifest: '/models/rocky-corgi/manifest.json'
   }
 ];
 

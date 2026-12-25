@@ -8,9 +8,9 @@ use std::time::Duration;
 
 pub const SUPPORTED_SKINS: [&str; 4] = [
     "xiaobai-bichon",
-    "photo-primary",
-    "photo-cozy",
-    "haru-sample",
+    "dandelion-samoyed",
+    "cheeto-terrier",
+    "rocky-corgi",
 ];
 pub const DEFAULT_SKIN: &str = "xiaobai-bichon";
 pub const MIN_SCALE: f64 = 0.25;
@@ -259,9 +259,9 @@ mod tests {
         let mut s = Settings::default();
         for id in [
             "xiaobai-bichon",
-            "photo-primary",
-            "photo-cozy",
-            "haru-sample",
+            "dandelion-samoyed",
+            "cheeto-terrier",
+            "rocky-corgi",
         ] {
             s.skin_id = id.into();
             s.sanitize();
