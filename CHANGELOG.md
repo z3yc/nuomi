@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.8-prototype — 2026-12-25
+
+### Fixed
+
+- The pet could not be dragged to the far left/right screen edges: the fixed
+  475×675 transparent window was clamped as a rectangle, so its ~150px
+  transparent side margins stopped the visible dog short of the edges.
+- Drag, walk margins/movement and reset now clamp using the **visible pet
+  bounds** derived from the current alpha mask. Transparent margins may extend
+  off-screen while the solid artwork stays inside the desktop / work area.
+- Added pure geometry helpers and 3 Rust unit tests (visible mask bounds,
+  projection/threshold, visible-pet clamping/margins); Cargo tests now 17.
+
 ## 0.1.7-prototype — 2026-12-25
 
 ### Changed

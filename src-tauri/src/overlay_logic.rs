@@ -20,6 +20,109 @@ pub struct WindowPoint {
     pub y: i32,
 }
 
+/// Bounds of the solid artwork in physical px, relative to the window origin.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VisibleBounds {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+}
+
+/// Bounding box of mask cells at/above `threshold`, projected onto the physical
+/// window. The coarse mask cell extents are used, so the result is a safe
+/// (slightly conservative) rectangle around the visible pet.
+pub fn visible_bounds(
+    mask: &[u8],
+    mask_width: u32,
+    mask_height: u32,
+    window_width: i32,
+    window_height: i32,
+    threshold: u8,
+) -> Option<VisibleBounds> {
+    if mask_width == 0
+        || mask_height == 0
+        || window_width <= 0
+        || window_height <= 0
+        || mask.len() != (mask_width as usize).saturating_mul(mask_height as usize)
+    {
+        return None;
+    }
+    let mut min_col = mask_width;
+    let mut max_col = 0;
+    let mut min_row = mask_height;
+    let mut max_row = 0;
+    let mut found = false;
+    for row in 0..mask_height {
+        for col in 0..mask_width {
+            if mask[(row * mask_width + col) as usize] >= threshold {
+                found = true;
+                min_col = min_col.min(col);
+                max_col = max_col.max(col);
+                min_row = min_row.min(row);
+                max_row = max_row.max(row);
+            }
+        }
+    }
+    if !found {
+        return None;
+    }
+    let project = |cell: u32, cells: u32, pixels: i32, round_up: bool| -> i32 {
+        let numerator = cell as i64 * pixels as i64;
+        let denominator = cells as i64;
+        let value = if round_up {
+            (numerator + denominator - 1) / denominator
+        } else {
+            numerator / denominator
+        };
+        value as i32
+    };
+    Some(VisibleBounds {
+        left: project(min_col, mask_width, window_width, false),
+        top: project(min_row, mask_height, window_height, false),
+        right: project(max_col + 1, mask_width, window_width, true),
+        bottom: project(max_row + 1, mask_height, window_height, true),
+    })
+}
+
+/// Clamps a proposed window origin so the *visible pet* stays inside `desktop`,
+/// rather than requiring the whole transparent window rectangle to fit. This
+/// lets the dog be dragged all the way to screen edges even though the curtain
+/// has large transparent margins.
+pub fn clamp_window_with_visible_bounds(
+    candidate: WindowPoint,
+    bounds: VisibleBounds,
+    desktop: WorkArea,
+) -> WindowPoint {
+    let clamp_axis = |value: i32, min: i32, max: i32| {
+        if max >= min {
+            value.clamp(min, max)
+        } else {
+            min
+        }
+    };
+    WindowPoint {
+        x: clamp_axis(
+            candidate.x,
+            desktop.left - bounds.left,
+            desktop.right - bounds.right,
+        ),
+        y: clamp_axis(
+            candidate.y,
+            desktop.top - bounds.top,
+            desktop.bottom - bounds.bottom,
+        ),
+    }
+}
+
+/// Visible pet margins within a work area for walk direction and clamping.
+pub fn visible_margins(window: WindowPoint, bounds: VisibleBounds, work: WorkArea) -> (i32, i32) {
+    (
+        (window.x + bounds.left - work.left).max(0),
+        (work.right - (window.x + bounds.right)).max(0),
+    )
+}
+
 /// Tests one alpha byte in the current frame mask using the cursor position
 /// relative to the pet window's client origin. Coordinates at the far edges
 /// are outside the window because Win32 client pixels are half-open.
@@ -204,5 +307,73 @@ mod tests {
             1920,
             1080
         ));
+    }
+
+    #[test]
+    fn visible_bounds_project_only_cells_above_threshold() {
+        let mut mask = vec![0u8; 4 * 3];
+        mask[1] = 16; // row 0, col 1
+        mask[2 * 4 + 2] = 200; // row 2, col 2
+        assert_eq!(
+            visible_bounds(&mask, 4, 3, 400, 300, 16),
+            Some(VisibleBounds {
+                left: 100,
+                top: 0,
+                right: 300,
+                bottom: 300
+            })
+        );
+        assert_eq!(
+            visible_bounds(&mask, 4, 3, 400, 300, 101),
+            Some(VisibleBounds {
+                left: 200,
+                top: 200,
+                right: 300,
+                bottom: 300
+            })
+        );
+    }
+
+    #[test]
+    fn visible_bounds_reject_empty_or_malformed_masks() {
+        assert_eq!(visible_bounds(&vec![0u8; 12], 4, 3, 400, 300, 16), None);
+        assert_eq!(visible_bounds(&[255], 2, 2, 400, 300, 16), None);
+        assert_eq!(visible_bounds(&[255, 255], 2, 1, 0, 300, 16), None);
+        assert_eq!(visible_bounds(&[], 0, 0, 400, 300, 16), None);
+    }
+
+    #[test]
+    fn clamps_using_visible_pet_not_transparent_window_rect() {
+        let desktop = WorkArea {
+            left: 0,
+            top: 0,
+            right: 1920,
+            bottom: 1040,
+        };
+        let bounds = VisibleBounds {
+            left: 150,
+            top: 300,
+            right: 320,
+            bottom: 650,
+        };
+        // To put the pet's right edge at 1920 the window origin is 1600, so the
+        // transparent 45px of window still overhang the desktop edge.
+        assert_eq!(
+            clamp_window_with_visible_bounds(WindowPoint { x: 4000, y: 9999 }, bounds, desktop),
+            WindowPoint { x: 1600, y: 390 }
+        );
+        // Left: window can go to -150 so the visible pet's left reaches x=0.
+        assert_eq!(
+            clamp_window_with_visible_bounds(WindowPoint { x: -9999, y: -9999 }, bounds, desktop),
+            WindowPoint { x: -150, y: -300 }
+        );
+        assert_eq!(
+            visible_margins(WindowPoint { x: 1600, y: 0 }, bounds, desktop),
+            (1750, 0)
+        );
+        assert_eq!(
+            visible_margins(WindowPoint { x: -150, y: 0 }, bounds, desktop),
+            (0, 1750)
+        );
     }
 }

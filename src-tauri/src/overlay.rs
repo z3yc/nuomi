@@ -2,7 +2,8 @@
 //! click-through and drag. Geometry helpers live in `overlay_logic`.
 
 use crate::overlay_logic::{
-    intersects_virtual_desktop, place_window, sample_mask, WindowPoint, WindowSize, WorkArea,
+    clamp_window_with_visible_bounds, intersects_virtual_desktop, place_window, sample_mask,
+    visible_bounds, visible_margins, VisibleBounds, WindowPoint, WindowSize, WorkArea,
 };
 use crate::settings::SettingsStore;
 use serde::Serialize;
@@ -278,6 +279,29 @@ fn virtual_desktop() -> (i32, i32, i32, i32) {
     }
 }
 
+/// Bounds of the solid artwork inside the window (physical px). If no mask has
+/// been published yet, conservatively fall back to the complete window.
+fn current_visible_bounds(state: &OverlayState, size: WindowSize) -> VisibleBounds {
+    let fallback = VisibleBounds {
+        left: 0,
+        top: 0,
+        right: size.width,
+        bottom: size.height,
+    };
+    let Ok(mask) = state.mask.lock() else {
+        return fallback;
+    };
+    visible_bounds(
+        &mask.data,
+        mask.width,
+        mask.height,
+        size.width,
+        size.height,
+        MASK_ALPHA_THRESHOLD,
+    )
+    .unwrap_or(fallback)
+}
+
 fn window_size(window: &WebviewWindow) -> Result<WindowSize, String> {
     let size = window
         .outer_size()
@@ -485,25 +509,29 @@ pub fn drag_to_cursor(app: AppHandle, state: tauri::State<'_, OverlayState>) -> 
     let cursor = effective_cursor(&state).ok_or_else(|| "无法读取鼠标位置".to_string())?;
     let size = window_size(&window)?;
     let (vx, vy, vw, vh) = virtual_desktop();
-    let clamp_axis = |candidate: i32, min: i32, max: i32| {
-        if max >= min {
-            candidate.clamp(min, max)
-        } else {
-            min
-        }
+    let desktop = WorkArea {
+        left: vx,
+        top: vy,
+        right: vx + vw,
+        bottom: vy + vh,
     };
-    let x = clamp_axis(
-        anchor.window_x + cursor.x - anchor.cursor_x,
-        vx,
-        vx + vw - size.width,
-    );
-    let y = clamp_axis(
-        anchor.window_y + cursor.y - anchor.cursor_y,
-        vy,
-        vy + vh - size.height,
+    // Clamp the *visible pet*, not the transparent curtain. At 60% the drawn dog
+    // is much narrower than the fixed 380x540 window; clamping the window made
+    // it stop ~150px short of both screen edges. Let the transparent margins
+    // overhang the desktop while the solid artwork stays fully on-screen.
+    let bounds = current_visible_bounds(state.inner(), size);
+    let target = clamp_window_with_visible_bounds(
+        WindowPoint {
+            x: anchor.window_x + cursor.x - anchor.cursor_x,
+            y: anchor.window_y + cursor.y - anchor.cursor_y,
+        },
+        bounds,
+        desktop,
     );
     window
-        .set_position(Position::Physical(PhysicalPosition::new(x, y)))
+        .set_position(Position::Physical(PhysicalPosition::new(
+            target.x, target.y,
+        )))
         .map_err(|error| format!("移动窗口失败：{error}"))
 }
 
@@ -530,11 +558,19 @@ pub fn reset_position_now(app: &AppHandle) -> Result<(), String> {
         .ok_or_else(|| "宠物窗口不存在".to_string())?;
     let size = window_size(&window)?;
     let work = primary_work_area().ok_or_else(|| "无法读取主显示器工作区".to_string())?;
-    let point = place_window(work, size, PLACEMENT_MARGIN);
+    let state = app.state::<OverlayState>();
+    let bounds = current_visible_bounds(state.inner(), size);
+    let point = clamp_window_with_visible_bounds(
+        WindowPoint {
+            x: work.right - bounds.right - PLACEMENT_MARGIN,
+            y: work.bottom - bounds.bottom - PLACEMENT_MARGIN,
+        },
+        bounds,
+        work,
+    );
     window
         .set_position(Position::Physical(PhysicalPosition::new(point.x, point.y)))
         .map_err(|error| format!("移动窗口失败：{error}"))?;
-    let state = app.state::<OverlayState>();
     state.dragging.store(false, Ordering::SeqCst);
     *state
         .drag_anchor
@@ -576,15 +612,21 @@ pub fn walk_margins(
     let window = app
         .get_webview_window("pet")
         .ok_or_else(|| "宠物窗口不存在".to_string())?;
-    let size = window_size(&window)?;
     let position = window
         .outer_position()
         .map_err(|error| format!("无法读取窗口位置：{error}"))?;
     let work = current_monitor_work_area(&window)?;
-    Ok(WalkMargins {
-        left: (position.x - work.left).max(0),
-        right: (work.right - (position.x + size.width)).max(0),
-    })
+    let size = window_size(&window)?;
+    let bounds = current_visible_bounds(state.inner(), size);
+    let (left, right) = visible_margins(
+        WindowPoint {
+            x: position.x,
+            y: position.y,
+        },
+        bounds,
+        work,
+    );
+    Ok(WalkMargins { left, right })
 }
 
 /// Move the pet window by a small walking step, clamped to its current
@@ -609,19 +651,23 @@ pub fn move_pet_by(
         .outer_position()
         .map_err(|error| format!("无法读取窗口位置：{error}"))?;
     let work = current_monitor_work_area(&window)?;
-    let max_x = work.right - size.width;
-    let wanted = (position.x as f64 + dx).round() as i32;
-    let x = if max_x >= work.left {
-        wanted.clamp(work.left, max_x)
-    } else {
-        work.left
-    };
-    if x != position.x {
+    let bounds = current_visible_bounds(state.inner(), size);
+    let target = clamp_window_with_visible_bounds(
+        WindowPoint {
+            x: (position.x as f64 + dx).round() as i32,
+            y: position.y,
+        },
+        bounds,
+        work,
+    );
+    if target.x != position.x {
         window
-            .set_position(Position::Physical(PhysicalPosition::new(x, position.y)))
+            .set_position(Position::Physical(PhysicalPosition::new(
+                target.x, position.y,
+            )))
             .map_err(|error| format!("步行移动窗口失败：{error}"))?;
     }
-    Ok((x - position.x) as f64)
+    Ok((target.x - position.x) as f64)
 }
 
 #[tauri::command]

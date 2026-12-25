@@ -10,7 +10,7 @@
 > 图片是真实 Canvas 透明帧合成到演示背景上的预览，不是整屏截图。
 > 设置页见 [`docs/evidence/settings.png`](docs/evidence/settings.png)。
 
-## 当前状态（v0.1.7-prototype）
+## 当前状态（v0.1.8-prototype）
 
 开发机：Windows 10 家庭中文版 19045 x64。目标安装机器是 Windows 11 家庭中文版 26H2 x64
 （用户截图 build 26300.10251）；**本机验证不能替代 Win11 实机验收**。
@@ -28,7 +28,8 @@
   带向下尖角；跳起/挥手/走动时随轮廓更新，原生窗口移动时随窗口一起走
 - **设置即时生效，不用保存**：大小、置顶、自启、皮肤单选均立即写盘并应用
 - 皮肤清单只有 4 只内置狗，无照片测试、Live2D 示例或未安装占位
-- 左键拖动、松开保存位置、启动恢复位置、右下角复位；单实例
+- 左键拖动、松开保存位置、启动恢复位置、右下角复位；**按可见小狗轮廓 clamp，能拖到屏幕左右端**
+  （透明窗口留白可伸出屏幕，不再被整个窗口矩形挡住）；散步/复位同样按可见轮廓计算；单实例
 - 托盘与右键菜单：“摸摸头”“去散步”“设置…”“回到右下角”“退出”
 
 尚未就绪：
@@ -38,6 +39,7 @@
 - 全屏应用避让、自动更新、安装包代码签名
 
 验证记录：
+[v0.1.8 可见轮廓边界拖动](docs/verification/2026-12-25-v0.1.8-edge-drag.md) ·
 [v0.1.7 四只内置狗](docs/verification/2026-12-25-v0.1.7-built-in-dogs.md) ·
 [v0.1.6 小白与气泡](docs/verification/2026-12-24-v0.1.6-xiaobai-and-bubbles.md) ·
 [v0.1.5 照片木偶（已移除）](docs/verification/2026-12-24-v0.1.5-interactions.md) ·
@@ -131,10 +133,10 @@ pnpm tauri dev
 .\scripts\verify.ps1
 ```
 
-v0.1.7 验证结果：
+v0.1.8 验证结果：
 
 - Vitest：**35 通过**（sprite-animation 4、skins 4、其余 27）
-- Cargo：**14 通过**（白名单/默认值更新为四只内置狗）
+- Cargo：**17 通过**（新增 3 项可见轮廓边界/投影/夹取测试；白名单仍为四只内置狗）
 - `pnpm typecheck`、`pnpm build` 通过；GNU 链接的 `multiple non-default manifests`
   警告仍在；正式发行建议使用 MSVC 重建并复验 manifest
 
@@ -143,19 +145,19 @@ v0.1.7 验证结果：
 `triggerReaction()`、`triggerPetting()`、`walk()`、`startWalk(dir, ms)`、`stopWalk()`、
 `setDragging(bool)`、`debugSetScale(scale)`。
 
-## 本机测试安装包（v0.1.7）
+## 本机测试安装包（v0.1.8）
 
-有效产物在 `artifacts/v0.1.7-prototype/`，不纳入 Git 历史，对应标签 `v0.1.7-prototype`：
+有效产物在 `artifacts/v0.1.8-prototype/`，不纳入 Git 历史，对应标签 `v0.1.8-prototype`：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `Nuomi-Pet-0.1.7-prototype-x64-setup.exe` | 15,785,610 字节 | `3d268bae0f3b39e95e773737b229c69b1f4461877d23d4bf87e8d30403c7ae6d` |
-| `Nuomi-Pet-0.1.7-prototype-x64-portable.zip` | 17,892,436 字节 | `729218b21394d218941ffab6f3639d44c9946ad25c1cd50bf3da190b8a434f2d` |
+| `Nuomi-Pet-0.1.8-prototype-x64-setup.exe` | 15,787,507 字节 | `f8f99e7c1c248e41396d0cc3c1ba7afdb2de050c305b62a637b4e7d218703566` |
+| `Nuomi-Pet-0.1.8-prototype-x64-portable.zip` | 17,895,763 字节 | `5c871e837e4215ab2c19e56b1ef0e709b2c67bf025202ca7df0b10168c8e0093` |
 
-便携版含 `nuomi-pet.exe` 36,827,890 字节、`WebView2Loader.dll` 160,880 字节。
-**未签名、未在 Windows 11 实机验证。** 本机已验证静默安装/卸载（v0.1.7，退出码 0）。
-Release 便携版已依次切到四只狗并确认加载成功（均为 idle、fps 约 54）；设置页只列出
-4 只已安装内置狗及各自作者/许可提示。最终本机配置为默认小白、60%。
+便携版含 `nuomi-pet.exe` 36,830,412 字节、`WebView2Loader.dll` 160,880 字节。
+**未签名、未在 Windows 11 实机验证。** 本机已验证静默安装/卸载（v0.1.8，退出码 0）。
+Release 便携版已验证按可见轮廓到左右端（move IPC：petLeft≈−1、petRight=1920），
+并复位到 (1576,366)；最终本机配置为默认小白、60%，位置 (1576,366)。
 
 ## 目录结构
 
