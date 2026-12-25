@@ -28,4 +28,7 @@ export interface PetRenderer {
   /** Sprite skins play their authored dangle animation while being dragged. */
   setDragging?(dragging: boolean): void;
   getDebugState?(): Record<string, unknown>;
+  /** Optional authored extra one-shot actions available on frame-animated skins. */
+  getExtraActions?(): { id: string; label: string }[];
+  playExtraAction?(id: string): boolean;
 }

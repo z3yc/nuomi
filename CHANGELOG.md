@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.15-prototype — 2026-12-25
+
+### Added
+
+- Three more explicitly licensed cats from the Codex Pet community gallery:
+  **点点 · 虎斑小猫** (`diandian-tabby`, LLLucasXU, MIT),
+  **Mimi · 银虎斑** (`mimi-silver-tabby`, Jerry/Spacebody, MIT),
+  **耄耋 · 橘白猫** (`maodie-orange`, Octane0411, artwork CC BY 4.0 / code MIT).
+  Now **5 dogs + 5 cats = 10 built-in companions**.
+- Extra authored actions for every Petdex-style pet (4 dogs + 5 cats):
+  `failed` (“委屈一下”), `running` (“忙起来”), `review` (“检查一下”).
+  Added to manifests as one-shot `extras`; the idle variety randomly mixes them in,
+  and the tray / right-click menu has a new **换个动作** entry. Each plays at
+  original fps and returns to idle. XiaoBai has no unused original actions.
+  None of the source packs has a sleep action, so no fake sleep was added.
+- New `src/sprite-pet-stage.ts` APIs `getExtraActions` / `playExtraAction`.
+
+### Removed
+
+- Cheeto the Yorkshire terrier (`cheeto-terrier`) after user feedback (too ugly):
+  model, skin, whitelist and Petdex notices removed.
+- Old cat previews remain as historical evidence only; live previews updated.
+
 ## 0.1.14-prototype — 2026-12-25
 
 ### Changed

@@ -1,4 +1,4 @@
 Dandelion — Jason D.
 Source: https://petdex.dev/pets/dandelion
 License: commercial-use-compatible license declared to Petdex; exact license not exposed by public manifest.
-Modification: trimmed to rows 0..6, repacked as lossless WebP, original frame pixels preserved.
+Modification: trimmed to rows 0..8, repacked as lossless WebP, original frame pixels preserved.

@@ -1,16 +1,15 @@
 {
   "version": 2,
-  "name": "Cheeto",
-  "description": "Cheeto",
+  "name": "Mimi",
+  "description": "银虎斑美国短毛小猫，亮绿色眼睛；会坐好、小跑、抬爪、跳起和等待。",
   "source": {
-    "provider": "Petdex",
-    "page": "https://petdex.dev/pets/cheeto-petdex-prototype",
-    "petdexSlug": "cheeto-petdex-prototype",
-    "author": "lydia-kim",
-    "license": "commercial-use-compatible license declared to Petdex; confirm exact license via source page",
+    "provider": "Codex Pet community / author GitHub",
+    "repo": "https://github.com/Spacebody/mimi-codex-pet",
+    "author": "Jerry (Spacebody)",
+    "license": "MIT License",
     "retrieved": "2026-12-25",
-    "sourceAssetSha256": "d4bb4dfe5fe0c47924afc7b81a919d335ad3450db3835b7e2c2d01d975992a34",
-    "modified": "trimmed to rows 0..6, repacked as lossless WebP; frame pixels unchanged; durations from Petdex display metadata"
+    "sourceAssetSha256": "68387bdb940c671081a7ab22461682f6e2ffde11f5abf4552e262ceb659bec80",
+    "modified": "trimmed to rows 0..8, repacked as lossless WebP; frame pixels unchanged; durations from Codex Pet standard rows"
   },
   "canvas": [
     192,
@@ -25,6 +24,20 @@
     "reaction": "jump",
     "idleVariety": "waiting"
   },
+  "extras": [
+    {
+      "animation": "failed",
+      "label": "委屈一下"
+    },
+    {
+      "animation": "running",
+      "label": "忙起来"
+    },
+    {
+      "animation": "review",
+      "label": "检查一下"
+    }
+  ],
   "animations": {
     "idle": {
       "sheet": "sheet.webp",
@@ -112,6 +125,25 @@
       ],
       "loop": false
     },
+    "failed": {
+      "sheet": "sheet.webp",
+      "frames": 8,
+      "frameWidth": 192,
+      "frameHeight": 208,
+      "columns": 8,
+      "rowOffset": 5,
+      "durations": [
+        152.5,
+        152.5,
+        152.5,
+        152.5,
+        152.5,
+        152.5,
+        152.5,
+        152.5
+      ],
+      "loop": false
+    },
     "waiting": {
       "sheet": "sheet.webp",
       "frames": 6,
@@ -126,6 +158,40 @@
         168.33333333333334,
         168.33333333333334,
         168.33333333333334
+      ],
+      "loop": false
+    },
+    "running": {
+      "sheet": "sheet.webp",
+      "frames": 6,
+      "frameWidth": 192,
+      "frameHeight": 208,
+      "columns": 8,
+      "rowOffset": 7,
+      "durations": [
+        136.66666666666666,
+        136.66666666666666,
+        136.66666666666666,
+        136.66666666666666,
+        136.66666666666666,
+        136.66666666666666
+      ],
+      "loop": false
+    },
+    "review": {
+      "sheet": "sheet.webp",
+      "frames": 6,
+      "frameWidth": 192,
+      "frameHeight": 208,
+      "columns": 8,
+      "rowOffset": 8,
+      "durations": [
+        171.66666666666666,
+        171.66666666666666,
+        171.66666666666666,
+        171.66666666666666,
+        171.66666666666666,
+        171.66666666666666
       ],
       "loop": false
     }

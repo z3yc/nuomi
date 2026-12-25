@@ -16,12 +16,14 @@ describe('skin manifest', () => {
     expect(SKINS.map(skin => skin.id)).toEqual([
       'xiaobai-bichon',
       'dandelion-samoyed',
-      'cheeto-terrier',
       'rocky-corgi',
       'yuanyuan-teddy',
       'pangqiu-cream',
       'tuantuan-kitten',
-      'tianhuahua-calico'
+      'tianhuahua-calico',
+      'diandian-tabby',
+      'mimi-silver-tabby',
+      'maodie-orange'
     ]);
     for (const skin of SKINS) {
       expect(skin.status).toBe('installed');

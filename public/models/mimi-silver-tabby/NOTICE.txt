@@ -1,0 +1,4 @@
+Mimi — Jerry (Spacebody)
+Source: https://github.com/Spacebody/mimi-codex-pet
+License: MIT License (see LICENSE.txt and licenses/Mimi-MIT.txt).
+Modification: trimmed to rows 0..8, repacked as lossless WebP; frame pixels preserved.

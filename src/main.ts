@@ -445,6 +445,16 @@ function petFromMenu(): void {
   showBubble(chooseBubble('head'), 1800);
 }
 
+function playRandomExtraAction(): void {
+  const actions = stage?.getExtraActions?.() ?? [];
+  if (actions.length === 0) {
+    showBubble('这只伙伴没有额外动作～', 1800);
+    return;
+  }
+  const pick = actions[Math.floor(Math.random() * actions.length)];
+  if (stage?.playExtraAction?.(pick.id)) showBubble(pick.label, 1800);
+}
+
 interface PointerState {
   id: number;
   startX: number;
@@ -543,6 +553,7 @@ async function boot(): Promise<void> {
   await listen<string>('pet-command', event => {
     if (event.payload === 'walk') void beginWalk();
     else if (event.payload === 'pet') petFromMenu();
+    else if (event.payload === 'extra') playRandomExtraAction();
   });
 
   try {
@@ -639,6 +650,7 @@ async function boot(): Promise<void> {
         gaze: lastGaze,
         bubble: bubble.classList.contains('visible') ? bubble.textContent : null,
         puppet: stage?.getDebugState?.() ?? null,
+        extras: stage?.getExtraActions?.() ?? [],
         hydration: {
           enabled: settings ? normalizeHydration(settings.hydration).enabled : null,
           showing: hydrationReminderShowing,
@@ -658,7 +670,10 @@ async function boot(): Promise<void> {
       triggerHydrationReminder: () => {
         if (settings) showHydrationReminder(Date.now(), normalizeHydration(settings.hydration));
       },
-      dismissHydrationReminder: () => dismissHydrationReminder()
+      dismissHydrationReminder: () => dismissHydrationReminder(),
+      getExtraActions: () => stage?.getExtraActions?.() ?? [],
+      playExtraAction: (id: string) => stage?.playExtraAction?.(id) ?? false,
+      playRandomExtraAction: () => playRandomExtraAction()
     };
   } catch (error) {
     showFatal(error);

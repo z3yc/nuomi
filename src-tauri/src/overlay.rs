@@ -752,6 +752,8 @@ pub fn show_context_menu(app: AppHandle, window: WebviewWindow) -> Result<(), St
         .map_err(|error| error.to_string())?;
     let walk = MenuItem::with_id(&app, "ctx-walk", "去散步", true, None::<&str>)
         .map_err(|error| error.to_string())?;
+    let extra = MenuItem::with_id(&app, "ctx-extra", "换个动作", true, None::<&str>)
+        .map_err(|error| error.to_string())?;
     let settings = MenuItem::with_id(&app, "ctx-settings", "设置…", true, None::<&str>)
         .map_err(|error| error.to_string())?;
     let reset = MenuItem::with_id(&app, "ctx-reset", "回到右下角", true, None::<&str>)
@@ -759,7 +761,10 @@ pub fn show_context_menu(app: AppHandle, window: WebviewWindow) -> Result<(), St
     let quit = MenuItem::with_id(&app, "ctx-quit", "退出糯米桌宠", true, None::<&str>)
         .map_err(|error| error.to_string())?;
     let separator = PredefinedMenuItem::separator(&app).map_err(|error| error.to_string())?;
-    let menu = Menu::with_items(&app, &[&pet, &walk, &settings, &reset, &separator, &quit])
-        .map_err(|error| error.to_string())?;
+    let menu = Menu::with_items(
+        &app,
+        &[&pet, &walk, &extra, &settings, &reset, &separator, &quit],
+    )
+    .map_err(|error| error.to_string())?;
     window.popup_menu(&menu).map_err(|error| error.to_string())
 }

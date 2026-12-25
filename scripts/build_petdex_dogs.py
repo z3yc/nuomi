@@ -43,14 +43,6 @@ DOGS = [
         "petdexSlug": "dandelion",
     },
     {
-        "id": "cheeto-terrier",
-        "source": "cheeto",
-        "name": "奇多 · 约克夏",
-        "petName": "Cheeto",
-        "author": "lydia-kim",
-        "petdexSlug": "cheeto-petdex-prototype",
-    },
-    {
         "id": "rocky-corgi",
         "source": "rocky",
         "name": "洛奇 · 柯基",
@@ -78,16 +70,18 @@ DOGS = [
     },
 ]
 
-# Petdex page metadata for the standard 9-state Codex layout. Only rows 0..6
-# are kept; later "failed/running/review" rows are coding-agent statuses that
-# are not needed by Nuomi Pet. Durations are uniform per frame here.
+# Original Petdex page metadata for the standard 9-state Codex layout (rows 0..8).
+# Durations are uniform per frame here.
 STATES = {
     "idle": (0, 6, 1100, True),
     "run-right": (1, 8, 1060, True),
     "run-left": (2, 8, 1060, True),
     "wave": (3, 4, 700, False),
     "jump": (4, 5, 840, False),
+    "failed": (5, 8, 1220, False),
     "waiting": (6, 6, 1010, False),
+    "running": (7, 6, 820, False),
+    "review": (8, 6, 1030, False),
 }
 ROLES = {
     "idle": "idle",
@@ -98,7 +92,12 @@ ROLES = {
     "reaction": "jump",
     "idleVariety": "waiting",
 }
-ROWS_USED = 7
+EXTRAS = [
+    {"animation": "failed", "label": "委屈一下"},
+    {"animation": "running", "label": "忙起来"},
+    {"animation": "review", "label": "检查一下"},
+]
+ROWS_USED = 9
 
 
 def main() -> None:
@@ -157,10 +156,11 @@ def main() -> None:
                 "license": "commercial-use-compatible license declared to Petdex; confirm exact license via source page",
                 "retrieved": "2026-12-25",
                 "sourceAssetSha256": hashlib.sha256(source.read_bytes()).hexdigest(),
-                "modified": "trimmed to rows 0..6, repacked as lossless WebP; frame pixels unchanged; durations from Petdex display metadata",
+                "modified": "trimmed to rows 0..8, repacked as lossless WebP; frame pixels unchanged; durations from Petdex display metadata",
             },
             "canvas": [FRAME_W, FRAME_H],
             "roles": ROLES,
+            "extras": EXTRAS,
             "animations": animations,
         }
         (out / "manifest.json").write_text(
@@ -171,7 +171,7 @@ def main() -> None:
                 f"{dog['petName']} — {dog['author']}",
                 f"Source: {page}",
                 "License: commercial-use-compatible license declared to Petdex; exact license not exposed by public manifest.",
-                "Modification: trimmed to rows 0..6, repacked as lossless WebP, original frame pixels preserved.",
+                "Modification: trimmed to rows 0..8, repacked as lossless WebP, original frame pixels preserved.",
                 "",
             ]
         )

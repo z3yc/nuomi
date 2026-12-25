@@ -1,0 +1,4 @@
+点点 — LLLucasXU
+Source: https://github.com/LLLucasXU/diandian-codex-pet
+License: MIT License (see LICENSE.txt and licenses/Diandian-MIT.txt).
+Modification: trimmed to rows 0..8, repacked as lossless WebP; frame pixels preserved.

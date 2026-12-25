@@ -58,6 +58,7 @@ fn handle_menu_event(app: &AppHandle, id: &str) {
         "tray-toggle" => toggle_pet_window(app),
         "tray-pet" | "ctx-pet" => send_pet_command(app, "pet"),
         "tray-walk" | "ctx-walk" => send_pet_command(app, "walk"),
+        "tray-extra" | "ctx-extra" => send_pet_command(app, "extra"),
         "tray-settings" | "ctx-settings" => {
             if let Err(error) = open_settings_window(app) {
                 eprintln!("[nuomi] settings window failed: {error}");

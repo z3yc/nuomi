@@ -1,0 +1,6 @@
+耄耋 — Octane0411
+Source: https://github.com/Octane0411/maodie-codex-pet
+License: Artwork CC BY 4.0; upstream code MIT (see LICENSE.txt and licenses/Maodie-CC-BY-4.0.txt).
+Modification: trimmed to rows 0..8, repacked as lossless WebP; frame pixels preserved.
+Upstream code: MIT (CODE-LICENSE.txt, licenses/Maodie-code-MIT.txt).
+Upstream provenance/notice: UPSTREAM-NOTICE.md (copied unchanged).

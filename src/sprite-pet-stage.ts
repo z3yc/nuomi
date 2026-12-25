@@ -30,6 +30,13 @@ export interface SpriteManifest {
   canvas: [number, number];
   animations: Record<string, SpriteAnimation>;
   roles?: SpriteRoles;
+  /** Additional authored one-shot animations shown in the "换个动作" menu. */
+  extras?: SpriteExtraAction[];
+}
+
+export interface SpriteExtraAction {
+  animation: string;
+  label: string;
 }
 
 interface LoadedAnimation extends SpriteAnimation {
@@ -66,6 +73,8 @@ export class SpritePetStage implements PetRenderer {
   private manifest: SpriteManifest | null = null;
   private animations: Record<string, LoadedAnimation> = {};
   private roles: SpriteRoles = XIAOBAI_ROLES;
+  private extras: SpriteExtraAction[] = [];
+  private idleVarietyKeys: string[] = [];
   private canvas: HTMLCanvasElement | null = null;
   private context: CanvasRenderingContext2D | null = null;
   private observer: ResizeObserver | null = null;
@@ -147,6 +156,21 @@ export class SpritePetStage implements PetRenderer {
     this.manifest = manifest;
     this.animations = Object.fromEntries(loaded);
     this.roles = roles;
+    this.extras = (Array.isArray(manifest.extras) ? manifest.extras : []).filter(
+      item =>
+        item &&
+        typeof item.animation === 'string' &&
+        typeof item.label === 'string' &&
+        Boolean(manifest.animations[item.animation])
+    );
+    this.idleVarietyKeys = [
+      ...(roles.idleVariety && this.animations[roles.idleVariety]
+        ? [roles.idleVariety]
+        : []),
+      ...this.extras
+        .map(extra => extra.animation)
+        .filter(animation => this.animations[animation] && !this.animations[animation].loop)
+    ];
 
     const canvas = document.createElement('canvas');
     canvas.className = 'pet-canvas xiaobai-pet-canvas';
@@ -230,16 +254,17 @@ export class SpritePetStage implements PetRenderer {
       this.scheduleIdleVariety(now);
     }
 
-    // Quiet idle variety: look around, stretch, then settle back into idle.
+    // Quiet idle variety: authored waiting plus any extra one-shot actions.
     if (
       this.currentName === this.roles.idle &&
       !this.walking &&
       !this.dragging &&
-      this.roles.idleVariety &&
-      this.animations[this.roles.idleVariety] &&
+      this.idleVarietyKeys.length > 0 &&
       now >= this.nextIdleVarietyAt
     ) {
-      this.playAnimation(this.roles.idleVariety, { at: now });
+      const pick =
+        this.idleVarietyKeys[Math.floor(Math.random() * this.idleVarietyKeys.length)];
+      this.playAnimation(pick, { at: now });
       this.nextIdleVarietyAt = now + 15000;
     }
 
@@ -391,6 +416,24 @@ export class SpritePetStage implements PetRenderer {
     this.playAnimation(this.roles.reaction);
   }
 
+  /** Labels of the original extra one-shot states available for this skin. */
+  getExtraActions(): { id: string; label: string }[] {
+    return this.extras.map(extra => ({ id: extra.animation, label: extra.label }));
+  }
+
+  /**
+   * Plays an authored extra state such as failed/running/review (or sleep when
+   * a pack provides it). One-shot extras return to idle automatically.
+   */
+  playExtraAction(id: string): boolean {
+    const extra = this.extras.find(item => item.animation === id);
+    if (!extra || !this.animations[id] || this.dragging) return false;
+    if (this.walking) this.stopWalk();
+    this.playAnimation(id);
+    this.nextIdleVarietyAt = performance.now() + 15000;
+    return true;
+  }
+
   startWalk(direction: number, durationMs = 5200): boolean {
     if (this.walking || !this.animations[this.roles.walkRight]) return false;
     const now = performance.now();
@@ -453,7 +496,8 @@ export class SpritePetStage implements PetRenderer {
       walking: this.walking,
       walkDirection: this.walkDirection,
       dragging: this.dragging,
-      spriteScale: this.scale
+      spriteScale: this.scale,
+      extraActions: this.extras.map(extra => extra.label)
     };
   }
 

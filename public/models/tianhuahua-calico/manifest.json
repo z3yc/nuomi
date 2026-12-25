@@ -6,10 +6,10 @@
     "provider": "Codex Pet community / author GitHub",
     "repo": "https://github.com/D1a0y1bb/Tian-Hua-Hua-Codex-Pet",
     "author": "D1a0y1bb",
-    "license": "MIT",
+    "license": "MIT License",
     "retrieved": "2026-12-25",
     "sourceAssetSha256": "5aaa783e17577b92ebdfd2070c95916245be0c378ac6931ef7fa98bb99cb6dc6",
-    "modified": "trimmed to rows 0..6, repacked as lossless WebP; frame pixels unchanged; durations from Codex Pet standard rows"
+    "modified": "trimmed to rows 0..8, repacked as lossless WebP; frame pixels unchanged; durations from Codex Pet standard rows"
   },
   "canvas": [
     192,
@@ -24,6 +24,20 @@
     "reaction": "jump",
     "idleVariety": "waiting"
   },
+  "extras": [
+    {
+      "animation": "failed",
+      "label": "委屈一下"
+    },
+    {
+      "animation": "running",
+      "label": "忙起来"
+    },
+    {
+      "animation": "review",
+      "label": "检查一下"
+    }
+  ],
   "animations": {
     "idle": {
       "sheet": "sheet.webp",
@@ -111,6 +125,25 @@
       ],
       "loop": false
     },
+    "failed": {
+      "sheet": "sheet.webp",
+      "frames": 8,
+      "frameWidth": 192,
+      "frameHeight": 208,
+      "columns": 8,
+      "rowOffset": 5,
+      "durations": [
+        152.5,
+        152.5,
+        152.5,
+        152.5,
+        152.5,
+        152.5,
+        152.5,
+        152.5
+      ],
+      "loop": false
+    },
     "waiting": {
       "sheet": "sheet.webp",
       "frames": 6,
@@ -125,6 +158,40 @@
         168.33333333333334,
         168.33333333333334,
         168.33333333333334
+      ],
+      "loop": false
+    },
+    "running": {
+      "sheet": "sheet.webp",
+      "frames": 6,
+      "frameWidth": 192,
+      "frameHeight": 208,
+      "columns": 8,
+      "rowOffset": 7,
+      "durations": [
+        136.66666666666666,
+        136.66666666666666,
+        136.66666666666666,
+        136.66666666666666,
+        136.66666666666666,
+        136.66666666666666
+      ],
+      "loop": false
+    },
+    "review": {
+      "sheet": "sheet.webp",
+      "frames": 6,
+      "frameWidth": 192,
+      "frameHeight": 208,
+      "columns": 8,
+      "rowOffset": 8,
+      "durations": [
+        171.66666666666666,
+        171.66666666666666,
+        171.66666666666666,
+        171.66666666666666,
+        171.66666666666666,
+        171.66666666666666
       ],
       "loop": false
     }

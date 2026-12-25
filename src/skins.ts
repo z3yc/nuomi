@@ -47,15 +47,6 @@ export const SKINS: readonly SkinDefinition[] = [
     spriteManifest: '/models/dandelion-samoyed/manifest.json'
   },
   {
-    id: 'cheeto-terrier',
-    name: '奇多 · 约克夏',
-    description: '写实风约克夏朋友 · 甩尾待机、自然小跑、抬爪挥手、跃起和等待；毛色棕黑。',
-    status: 'installed',
-    kind: 'sprite',
-    tag: 'Petdex 社区动画',
-    spriteManifest: '/models/cheeto-terrier/manifest.json'
-  },
-  {
     id: 'rocky-corgi',
     name: '洛奇 · 柯基',
     description: '大耳朵卡迪根柯基 · 黑棕白配色、蓝色眼睛；会坐好、跑动、抬爪和小跳，带手绘描边。',
@@ -99,6 +90,33 @@ export const SKINS: readonly SkinDefinition[] = [
     kind: 'sprite',
     tag: 'MIT 开源',
     spriteManifest: '/models/tianhuahua-calico/manifest.json'
+  },
+  {
+    id: 'diandian-tabby',
+    name: '点点 · 虎斑小猫',
+    description: '棕灰虎斑加白的小猫，安静温和、眯眼休息的样子；会小跑、抬爪、小跳和等待。',
+    status: 'installed',
+    kind: 'sprite',
+    tag: 'MIT 开源',
+    spriteManifest: '/models/diandian-tabby/manifest.json'
+  },
+  {
+    id: 'mimi-silver-tabby',
+    name: 'Mimi · 银虎斑',
+    description: '银虎斑美国短毛小猫，亮绿色眼睛；会坐好、小跑、抬爪、跳起和等待。',
+    status: 'installed',
+    kind: 'sprite',
+    tag: 'MIT 开源',
+    spriteManifest: '/models/mimi-silver-tabby/manifest.json'
+  },
+  {
+    id: 'maodie-orange',
+    name: '耄耋 · 橘白猫',
+    description: '圆头飞机耳、粉鼻眯眼的橘白猫，凶萌又倔强；会小跑、抬爪、跳起和等待。',
+    status: 'installed',
+    kind: 'sprite',
+    tag: 'CC BY 4.0 开源',
+    spriteManifest: '/models/maodie-orange/manifest.json'
   }
 ];
 

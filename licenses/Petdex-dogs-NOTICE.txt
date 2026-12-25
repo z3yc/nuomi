@@ -8,7 +8,6 @@ expose which of those was chosen; confirm via the source page/creator
 before redistribution beyond personal use.
 
 - **蒲公英 · 萨摩耶** (`dandelion`) — by **Jason D.**; https://petdex.dev/pets/dandelion
-- **奇多 · 约克夏** (`cheeto-petdex-prototype`) — by **lydia-kim**; https://petdex.dev/pets/cheeto-petdex-prototype
 - **洛奇 · 柯基** (`rocky-4`) — by **Ken H.**; https://petdex.dev/pets/rocky-4
 - **元元 · 泰迪** (`yuanyuan-work`) — by **yubin g.**; https://petdex.dev/pets/yuanyuan-work
 - **胖球 · 奶油小狗** (`pangqiu`) — by **mingke z.**; https://petdex.dev/pets/pangqiu

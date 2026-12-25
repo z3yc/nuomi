@@ -1,9 +1,13 @@
-# MIT-licensed cats used by Nuomi Pet
+# Explicitly licensed cats used by Nuomi Pet
 
-These two cats have explicit MIT licenses from their original authors'
+These five cats have explicit licenses from their original authors'
 repositories (not just a marketplace commercial-use declaration).
+Four are MIT; Maodie's artwork is CC BY 4.0 (and its upstream code is MIT).
 Artwork was repacked without redrawing frame pixels; full license texts
 are reproduced under licenses/ and in each model folder.
 
-- 团团 — JbBom: https://github.com/JbBom/tuantuan-codex-pet (MIT; trims rows 0..6)
-- 天花花 — D1a0y1bb: https://github.com/D1a0y1bb/Tian-Hua-Hua-Codex-Pet (MIT; trims rows 0..6)
+- 团团 — JbBom: https://github.com/JbBom/tuantuan-codex-pet (MIT License; rows 0..8)
+- 天花花 — D1a0y1bb: https://github.com/D1a0y1bb/Tian-Hua-Hua-Codex-Pet (MIT License; rows 0..8)
+- 点点 — LLLucasXU: https://github.com/LLLucasXU/diandian-codex-pet (MIT License; rows 0..8)
+- Mimi — Jerry (Spacebody): https://github.com/Spacebody/mimi-codex-pet (MIT License; rows 0..8)
+- 耄耋 — Octane0411: https://github.com/Octane0411/maodie-codex-pet (Artwork CC BY 4.0; upstream code MIT; rows 0..8)
