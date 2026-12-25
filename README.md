@@ -14,7 +14,7 @@
 > 图片是真实 Canvas 透明帧合成到演示背景上的预览，不是整屏截图。
 > 设置页见 [`docs/evidence/settings.png`](docs/evidence/settings.png)。
 
-## 当前状态（v0.1.11-prototype）
+## 当前状态（v0.1.12-prototype）
 
 开发机：Windows 10 家庭中文版 19045 x64。目标安装机器是 Windows 11 家庭中文版 26H2 x64
 （用户截图 build 26300.10251）；**本机验证不能替代 Win11 实机验收**。
@@ -34,6 +34,9 @@
 - 皮肤清单只有 10 只内置狗猫，无照片测试、Live2D 示例或未安装占位
 - **导入小狗**（设置页）：从本地选 `.zip`；仅支持 Petdex/Codex 宠物包或糯米动画包，
   不支持类型会在选择前后明确提示并拒绝
+- **安装版可一键卸载**：设置页“卸载”卡片点“卸载糯米桌宠”→ 确认 → 启动 Windows
+  卸载程序并关闭桌宠；开始菜单有“卸载糯米桌宠”快捷方式，Windows“应用和功能”也有条目。
+  便携版点该按钮只提示“直接删除解压文件夹”，不会退出。
 - 左键拖动、松开保存位置、启动恢复位置、右下角复位；**按可见小狗轮廓 clamp，能拖到屏幕左右端**
   （透明窗口留白可伸出屏幕，不再被整个窗口矩形挡住）；散步/复位同样按可见轮廓计算；单实例
 - 托盘与右键菜单：“摸摸头”“去散步”“设置…”“回到右下角”“退出”
@@ -45,6 +48,7 @@
 - 全屏应用避让、自动更新、安装包代码签名
 
 验证记录：
+[v0.1.12 点击卸载](docs/verification/2026-12-25-v0.1.12-click-uninstall.md) ·
 [v0.1.11 内置四只猫](docs/verification/2026-12-25-v0.1.11-built-in-cats.md) ·
 [v0.1.10 再添两只奶油小狗](docs/verification/2026-12-25-v0.1.10-more-cream-dogs.md) ·
 [v0.1.9 默认 30% 与导入](docs/verification/2026-12-25-v0.1.9-import-and-30-percent.md) ·
@@ -165,7 +169,7 @@ pnpm tauri dev
 .\scripts\verify.ps1
 ```
 
-v0.1.11 验证结果：
+v0.1.12 验证结果：
 
 - Vitest：**35 通过**（sprite-animation 4、skins 4、其余 27）
 - Cargo：**21 通过**（新增 3 项导入校验/转换与 1 项 imported-id 设置测试；含边界测试）
@@ -177,19 +181,21 @@ v0.1.11 验证结果：
 `triggerReaction()`、`triggerPetting()`、`walk()`、`startWalk(dir, ms)`、`stopWalk()`、
 `setDragging(bool)`、`debugSetScale(scale)`。
 
-## 本机测试安装包（v0.1.11）
+## 本机测试安装包（v0.1.12）
 
-有效产物在 `artifacts/v0.1.11-prototype/`，不纳入 Git 历史，对应标签 `v0.1.11-prototype`：
+有效产物在 `artifacts/v0.1.12-prototype/`，不纳入 Git 历史，对应标签 `v0.1.12-prototype`：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `Nuomi-Pet-0.1.11-prototype-x64-setup.exe` | 21,755,249 字节 | `bef25301216790c39339385899f84629bed5ef5f73e81f99a05c70e96490cd5b` |
-| `Nuomi-Pet-0.1.11-prototype-x64-portable.zip` | 23,881,450 字节 | `35cee7f04b7b5823d3965d919967dc6e9244c512c1f9b87b5c6963179c4b27f9` |
+| `Nuomi-Pet-0.1.12-prototype-x64-setup.exe` | 21,756,300 字节 | `4f3d5e99ef5a6f204fd5dffce5e74a8c17cbba7ac9a4d4032e9d4a19c3dc3d67` |
+| `Nuomi-Pet-0.1.12-prototype-x64-portable.zip` | 23,882,709 字节 | `6edbfffd83032a4aab5f86c06e287ebe2db263f67e78418ce078e2aa7189597d` |
 
-便携版含 `nuomi-pet.exe` 43,014,435 字节、`WebView2Loader.dll` 160,880 字节。
-**未签名、未在 Windows 11 实机验证。** 本机已验证静默安装/卸载（v0.1.11，退出码 0）。
-Release 已验证大圣、Tisha、奶球、胖福四只猫均加载为 idle 6 帧、设置页列出 10 只伙伴、
-默认小白保持 30%；导入功能继续可用。最终本机配置为默认小白、30%，导入目录为空，位置 (991,90)。
+便携版含 `nuomi-pet.exe` 43,068,296 字节、`WebView2Loader.dll` 160,880 字节。
+**未签名、未在 Windows 11 实机验证。** 本机已验证安装后开始菜单出现“卸载糯米桌宠”快捷方式
+（指向安装目录的 `uninstall.exe`），设置页按钮可启动卸载器，静默卸载后目录/注册表项/快捷方式
+全部移除。最终本机保留用户选择：胖福·狸花猫、30%，导入目录为空，位置 (1584,352)。
+卸载说明见 [`docs/verification/2026-12-25-v0.1.12-click-uninstall.md`](docs/verification/2026-12-25-v0.1.12-click-uninstall.md)
+及截图 [`docs/evidence/settings-uninstall.png`](docs/evidence/settings-uninstall.png)。
 
 ## 目录结构
 

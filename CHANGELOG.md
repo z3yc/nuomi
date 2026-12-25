@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.12-prototype — 2026-12-25
+
+### Added
+
+- A visible, click-to-uninstall flow after installation:
+  - Settings page “卸载” card with **卸载糯米桌宠** button, confirmation, and
+    portable-mode explanation; new Rust `launch_uninstaller` command starts the
+    installed NSIS `uninstall.exe` and closes the pet.
+  - NSIS installer hook (`src-tauri/nsis-hooks.nsh`) creates a top-level Start
+    Menu shortcut **卸载糯米桌宠** pointing at `$INSTDIR\uninstall.exe`; the
+    uninstaller removes it. Windows Settings → Apps still lists the uninstaller.
+  - No separate copied uninstall.exe is shipped: a moved NSIS uninstaller leaves
+    files behind in testing, so the uninstaller is used only from its install.
+
 ## 0.1.11-prototype — 2026-12-25
 
 ### Added

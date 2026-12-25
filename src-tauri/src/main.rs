@@ -161,6 +161,35 @@ fn report_stage_status(app: AppHandle, status: String, message: String) -> Resul
     .map_err(|error| format!("写入状态文件失败：{error}"))
 }
 
+/// Opens the NSIS uninstaller that lives next to the installed application.
+/// Portable copies have no uninstall.exe and get a clear explanation instead.
+#[tauri::command]
+fn launch_uninstaller(app: AppHandle) -> Result<(), String> {
+    let executable =
+        std::env::current_exe().map_err(|error| format!("无法定位当前程序：{error}"))?;
+    let directory = executable
+        .parent()
+        .ok_or_else(|| "无法定位当前程序所在目录。".to_string())?;
+    let uninstaller = directory.join("uninstall.exe");
+    if !uninstaller.is_file() {
+        return Err("当前是便携免安装版（找不到 uninstall.exe）。\n\
+             便携版直接删除解压后的文件夹即可；只有安装版可以使用这个按钮卸载。"
+            .into());
+    }
+    std::process::Command::new(&uninstaller)
+        .current_dir(directory)
+        .spawn()
+        .map_err(|error| format!("无法启动卸载程序：{error}"))?;
+    // Close the pet shortly after the uninstaller has opened, so its files are
+    // no longer in use and its confirmation dialog can finish the removal.
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(450));
+        handle.exit(0);
+    });
+    Ok(())
+}
+
 fn main() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -208,6 +237,7 @@ fn main() {
             imports::list_imported_skins,
             imports::get_imported_skin_manifest,
             imports::remove_imported_skin,
+            launch_uninstaller,
         ]);
 
     builder

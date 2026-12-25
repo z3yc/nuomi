@@ -314,3 +314,32 @@ footer p {
 #import-status.error {
   color: #a34332;
 }
+
+.button.danger {
+  border: 1px solid #b66a58;
+  background: #a95543;
+  box-shadow: 0 4px 10px rgba(120, 55, 36, 0.16);
+  color: #fffaf3;
+}
+
+.button.danger:hover {
+  background: #914434;
+}
+
+.button.danger:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+#uninstall-status {
+  flex: 1 1 180px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+#uninstall-status.error {
+  color: #a34332;
+}

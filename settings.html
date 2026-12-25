@@ -12,7 +12,7 @@
         <div class="hero-mark" aria-hidden="true">🐾</div>
         <div>
           <h1>糯米桌宠</h1>
-          <p>设置 · 技术样机 v0.1.11 · 更改即时生效</p>
+          <p>设置 · 技术样机 v0.1.12 · 更改即时生效</p>
         </div>
       </header>
 
@@ -70,6 +70,16 @@
           <h2 id="skins-title">皮肤</h2>
           <p class="help">应用自带 10 只逐帧动画伙伴：6 只小狗（小白、蒲公英、奇多、洛奇、元元、胖球）+ 4 只小猫（大圣、Tisha、奶球、胖福）。它们都不是 Live2D，切换后立即加载。</p>
           <div id="skins" class="skins"></div>
+        </section>
+
+        <section class="card uninstall-card" aria-labelledby="uninstall-title">
+          <h2 id="uninstall-title">卸载</h2>
+          <p class="help">安装版用户可以在这里直接打开 Windows 卸载程序；安装后开始菜单里也会创建“<strong>卸载糯米桌宠</strong>”快捷方式（Windows 设置 → 应用 中也有卸载项）。</p>
+          <div class="import-row">
+            <button id="uninstall-button" class="button danger" type="button">卸载糯米桌宠</button>
+            <span id="uninstall-status" role="status" aria-live="polite">仅安装版可用；点击后会关闭桌宠并弹出卸载确认</span>
+          </div>
+          <p class="help">卸载会移除程序文件、快捷方式和“应用和功能”里的条目。是否删除设置、导入的小狗等用户数据可在卸载程序里选择。便携免安装版没有卸载器，直接删除解压文件夹即可。</p>
         </section>
 
         <div class="actions">

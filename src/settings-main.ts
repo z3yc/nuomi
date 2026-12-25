@@ -21,6 +21,8 @@ const resetButton = byId<HTMLButtonElement>('reset-position');
 const importButton = byId<HTMLButtonElement>('import-button');
 const importFile = byId<HTMLInputElement>('import-file');
 const importStatus = byId<HTMLSpanElement>('import-status');
+const uninstallButton = byId<HTMLButtonElement>('uninstall-button');
+const uninstallStatus = byId<HTMLSpanElement>('uninstall-status');
 
 let current: PetSettings | null = null;
 let importedSkins: SkinDefinition[] = [];
@@ -298,6 +300,25 @@ resetButton.addEventListener('click', async () => {
     setStatus('已回到默认位置');
   } catch (error) {
     setStatus(error instanceof Error ? error.message : String(error), true);
+  }
+});
+
+uninstallButton.addEventListener('click', async () => {
+  const confirmed = window.confirm(
+    '卸载糯米桌宠？\n\n' +
+      '这会打开 Windows 卸载程序并关闭当前桌宠。\n' +
+      '卸载程序里可以选择是否同时删除设置、导入的宠物等用户数据。'
+  );
+  if (!confirmed) return;
+  uninstallButton.disabled = true;
+  uninstallStatus.classList.remove('error');
+  uninstallStatus.textContent = '正在打开卸载程序，请在弹出窗口确认…';
+  try {
+    await invoke('launch_uninstaller');
+  } catch (error) {
+    uninstallButton.disabled = false;
+    uninstallStatus.classList.add('error');
+    uninstallStatus.textContent = error instanceof Error ? error.message : String(error);
   }
 });
 
