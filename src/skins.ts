@@ -81,6 +81,42 @@ export const SKINS: readonly SkinDefinition[] = [
     kind: 'sprite',
     tag: 'Petdex 社区动画',
     spriteManifest: '/models/pangqiu-cream/manifest.json'
+  },
+  {
+    id: 'dasheng-siamese',
+    name: '大圣 · 暹罗小猫',
+    description: '奶油白、深色重点色的小暹罗猫，蓝眼睛、金铃铛；会坐好、小跑、抬爪、跳跃和等待。',
+    status: 'installed',
+    kind: 'sprite',
+    tag: 'Petdex 社区动画',
+    spriteManifest: '/models/dasheng-siamese/manifest.json'
+  },
+  {
+    id: 'tisha-longhair',
+    name: 'Tisha · 长毛猫',
+    description: '灰白相间的蓬松长毛猫，琥珀色眼睛；温柔插画风，坐姿、小跑、抬爪、跳跃都齐全。',
+    status: 'installed',
+    kind: 'sprite',
+    tag: 'Petdex 社区动画',
+    spriteManifest: '/models/tisha-longhair/manifest.json'
+  },
+  {
+    id: 'milkball-british',
+    name: '奶球 · 英短小猫',
+    description: '圆脸浅灰白小猫、绿眼睛、慵懒软萌；会坐好、迈步、抬爪、小跳和安静等待。',
+    status: 'installed',
+    kind: 'sprite',
+    tag: 'Petdex 社区动画',
+    spriteManifest: '/models/milkball-british/manifest.json'
+  },
+  {
+    id: 'pangfu-tabby',
+    name: '胖福 · 狸花猫',
+    description: '灰棕狸花加白胸爪的手绘小猫，绿眼睛、环纹尾巴；坐姿、小跑、抬爪、跳跃、等待。',
+    status: 'installed',
+    kind: 'sprite',
+    tag: 'Petdex 社区动画',
+    spriteManifest: '/models/pangfu-tabby/manifest.json'
   }
 ];
 

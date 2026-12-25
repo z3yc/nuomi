@@ -76,6 +76,42 @@ DOGS = [
         "petdexSlug": "pangqiu",
         "description": "奶油色、毛茸茸的中国土松小狗；坐着、小跑、抬爪、跳跃和安静等待都齐全。",
     },
+    {
+        "id": "dasheng-siamese",
+        "source": "dasheng",
+        "name": "大圣 · 暹罗小猫",
+        "petName": "大圣",
+        "author": "Jasmine S.",
+        "petdexSlug": "dasheng-2",
+        "description": "奶油白、深色重点色的小暹罗猫，蓝眼睛、金铃铛；会坐好、小跑、抬爪、跳跃和等待。",
+    },
+    {
+        "id": "tisha-longhair",
+        "source": "tisha",
+        "name": "Tisha · 长毛猫",
+        "petName": "Tisha",
+        "author": "Dmitry I.",
+        "petdexSlug": "tisha",
+        "description": "灰白相间的蓬松长毛猫，琥珀色眼睛；温柔插画风，坐姿、小跑、抬爪、跳跃都齐全。",
+    },
+    {
+        "id": "milkball-british",
+        "source": "milkball2",
+        "name": "奶球 · 英短小猫",
+        "petName": "奶球",
+        "author": "vernal m.",
+        "petdexSlug": "milkball-2",
+        "description": "圆脸浅灰白小猫、绿眼睛、慵懒软萌；会坐好、迈步、抬爪、小跳和安静等待。",
+    },
+    {
+        "id": "pangfu-tabby",
+        "source": "huahua",
+        "name": "胖福 · 狸花猫",
+        "petName": "胖福",
+        "author": "wyii",
+        "petdexSlug": "huahua-tabby",
+        "description": "灰棕狸花加白胸爪的手绘小猫，绿眼睛、环纹尾巴；坐姿、小跑、抬爪、跳跃、等待。",
+    },
 ]
 
 # Petdex page metadata for the standard 9-state Codex layout. Only rows 0..6

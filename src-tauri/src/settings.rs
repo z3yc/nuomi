@@ -6,13 +6,17 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-pub const SUPPORTED_SKINS: [&str; 6] = [
+pub const SUPPORTED_SKINS: [&str; 10] = [
     "xiaobai-bichon",
     "dandelion-samoyed",
     "cheeto-terrier",
     "rocky-corgi",
     "yuanyuan-teddy",
     "pangqiu-cream",
+    "dasheng-siamese",
+    "tisha-longhair",
+    "milkball-british",
+    "pangfu-tabby",
 ];
 pub const DEFAULT_SKIN: &str = "xiaobai-bichon";
 pub const MIN_SCALE: f64 = 0.25;
@@ -272,6 +276,10 @@ mod tests {
             "rocky-corgi",
             "yuanyuan-teddy",
             "pangqiu-cream",
+            "dasheng-siamese",
+            "tisha-longhair",
+            "milkball-british",
+            "pangfu-tabby",
         ] {
             s.skin_id = id.into();
             s.sanitize();

@@ -1,0 +1,4 @@
+奶球 — vernal m.
+Source: https://petdex.dev/pets/milkball-2
+License: commercial-use-compatible license declared to Petdex; exact license not exposed by public manifest.
+Modification: trimmed to rows 0..6, repacked as lossless WebP, original frame pixels preserved.

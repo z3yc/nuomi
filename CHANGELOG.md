@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.11-prototype — 2026-12-25
+
+### Added
+
+- Four built-in, interactive frame-animated cats alongside the six dogs
+  (ten installed sprite skins total):
+  **大圣 · 暹罗小猫** (`dasheng-siamese`, by Jasmine S.),
+  **Tisha · 长毛猫** (`tisha-longhair`, by Dmitry I.),
+  **奶球 · 英短小猫** (`milkball-british`, by vernal m.) and
+  **胖福 · 狸花猫** (`pangfu-tabby`, by wyii), all from Petdex's
+  commercial-declared catalog.
+- Built with the existing `scripts/build_petdex_dogs.py` pipeline: rows 0–6,
+  lossless WebP at 1536×1456, same six roles (idle/run-right/run-left/wave/jump/
+  waiting). Settings list, whitelist, tests and notices updated for ten skins.
+
 ## 0.1.10-prototype — 2026-12-25
 
 ### Added
