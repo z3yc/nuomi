@@ -1,3 +1,11 @@
+export interface HydrationSettings {
+  enabled: boolean;
+  dailyMl: number;
+  intervalMinutes: number;
+  start: string;
+  end: string;
+}
+
 export interface PetSettings {
   scale: number;
   alwaysOnTop: boolean;
@@ -6,6 +14,7 @@ export interface PetSettings {
   skinId: string;
   windowX: number | null;
   windowY: number | null;
+  hydration: HydrationSettings;
 }
 
 export interface CursorEvent {
@@ -18,4 +27,3 @@ export interface CursorEvent {
   windowWidth: number;
   windowHeight: number;
 }
-

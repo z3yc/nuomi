@@ -12,7 +12,7 @@
         <div class="hero-mark" aria-hidden="true">🐾</div>
         <div>
           <h1>糯米桌宠</h1>
-          <p>设置 · 技术样机 v0.1.12 · 更改即时生效</p>
+          <p>设置 · 技术样机 v0.1.13 · 更改即时生效</p>
         </div>
       </header>
 
@@ -52,6 +52,36 @@
               <small>写入当前用户的启动项，不需要管理员权限。</small>
             </span>
           </label>
+        </section>
+
+        <section class="card hydration-card" aria-labelledby="hydration-title">
+          <h2 id="hydration-title">喝水提醒</h2>
+          <label class="toggle">
+            <input id="hydration-enabled" type="checkbox" />
+            <span>
+              <strong>开启喝水提醒</strong>
+              <small>到点时桌宠头顶会出现提醒气泡；点击气泡或桌宠即关闭，不点击则 5 分钟后自动消失。</small>
+            </span>
+          </label>
+          <div class="hydration-grid">
+            <label for="hydration-daily-ml">
+              每日目标（ml）
+              <input id="hydration-daily-ml" type="number" inputmode="numeric" min="500" max="6000" step="100" />
+            </label>
+            <label for="hydration-interval">
+              提醒间隔（分钟）
+              <input id="hydration-interval" type="number" inputmode="numeric" min="15" max="360" step="5" />
+            </label>
+            <label for="hydration-start">
+              提醒开始时间
+              <input id="hydration-start" type="time" step="60" />
+            </label>
+            <label for="hydration-end">
+              提醒结束时间
+              <input id="hydration-end" type="time" step="60" />
+            </label>
+          </div>
+          <p class="help">系统默认：每天 <strong>2 L（2000 ml）</strong>，每 <strong>90 分钟</strong>提醒一次，只在 <strong>08:00–22:00</strong> 时段提醒。输入框改完按回车或点别处会立即保存；修改后从当前时间重新计时。此功能只负责提醒，不记录实际喝水量。</p>
         </section>
 
         <section class="card import-card" aria-labelledby="import-title">

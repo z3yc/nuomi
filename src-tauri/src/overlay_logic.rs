@@ -186,6 +186,25 @@ pub fn intersects_virtual_desktop(
         && window.y + size.height > top
 }
 
+/// Extra click target (a visible reminder bubble), expressed as normalized
+/// window coordinates. It only controls click-through; geometry clamps keep
+/// using the pet artwork mask.
+pub fn point_in_normalized_rect(rect: Option<[f64; 4]>, u: f64, v: f64) -> bool {
+    match rect {
+        Some([left, top, right, bottom]) => {
+            left.is_finite()
+                && top.is_finite()
+                && right.is_finite()
+                && bottom.is_finite()
+                && u >= left
+                && u <= right
+                && v >= top
+                && v <= bottom
+        }
+        None => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -375,5 +394,20 @@ mod tests {
             visible_margins(WindowPoint { x: -150, y: 0 }, bounds, desktop),
             (0, 1750)
         );
+    }
+
+    #[test]
+    fn extra_click_rect_only_matches_inside_and_ignores_invalid_values() {
+        let rect = Some([0.2, 0.1, 0.8, 0.3]);
+        assert!(point_in_normalized_rect(rect, 0.2, 0.1));
+        assert!(point_in_normalized_rect(rect, 0.5, 0.2));
+        assert!(!point_in_normalized_rect(rect, 0.19, 0.2));
+        assert!(!point_in_normalized_rect(rect, 0.5, 0.31));
+        assert!(!point_in_normalized_rect(None, 0.5, 0.2));
+        assert!(!point_in_normalized_rect(
+            Some([f64::NAN, 0.1, 0.8, 0.3]),
+            0.5,
+            0.2
+        ));
     }
 }

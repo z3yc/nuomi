@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
-import type { PetSettings } from './pet-settings';
+import { normalizeHydration } from './pet-core/hydration';
+import type { HydrationSettings, PetSettings } from './pet-settings';
 import { DEFAULT_SKIN_ID, SKINS, type SkinDefinition } from './skins';
 
 const byId = <T extends HTMLElement>(id: string): T => {
@@ -23,6 +24,11 @@ const importFile = byId<HTMLInputElement>('import-file');
 const importStatus = byId<HTMLSpanElement>('import-status');
 const uninstallButton = byId<HTMLButtonElement>('uninstall-button');
 const uninstallStatus = byId<HTMLSpanElement>('uninstall-status');
+const hydrationEnabled = byId<HTMLInputElement>('hydration-enabled');
+const hydrationDailyMl = byId<HTMLInputElement>('hydration-daily-ml');
+const hydrationInterval = byId<HTMLInputElement>('hydration-interval');
+const hydrationStart = byId<HTMLInputElement>('hydration-start');
+const hydrationEnd = byId<HTMLInputElement>('hydration-end');
 
 let current: PetSettings | null = null;
 let importedSkins: SkinDefinition[] = [];
@@ -88,6 +94,28 @@ async function removeImportedSkin(id: string): Promise<void> {
   }
 }
 
+function writeHydration(hydration: HydrationSettings): void {
+  hydrationEnabled.checked = hydration.enabled;
+  hydrationDailyMl.value = String(hydration.dailyMl);
+  hydrationInterval.value = String(hydration.intervalMinutes);
+  hydrationStart.value = hydration.start;
+  hydrationEnd.value = hydration.end;
+}
+
+function readHydration(): HydrationSettings {
+  const optionalNumber = (value: string): number | undefined => {
+    const trimmed = value.trim();
+    return trimmed === '' ? undefined : Number(trimmed);
+  };
+  return normalizeHydration({
+    enabled: hydrationEnabled.checked,
+    dailyMl: optionalNumber(hydrationDailyMl.value),
+    intervalMinutes: optionalNumber(hydrationInterval.value),
+    start: hydrationStart.value,
+    end: hydrationEnd.value
+  });
+}
+
 function renderSkins(skinId: string): void {
   skinsHost.replaceChildren();
   selectedSkin = allSkins().some(skin => skin.id === skinId && skin.status === 'installed')
@@ -146,6 +174,7 @@ function fillForm(settings: PetSettings): void {
   alwaysOnTop.checked = settings.alwaysOnTop;
   autoStart.checked = settings.autoStart;
   debug.checked = settings.debug;
+  writeHydration(normalizeHydration(settings.hydration));
   renderSkins(settings.skinId);
 }
 
@@ -158,7 +187,8 @@ function collectForm(): PetSettings | null {
     alwaysOnTop: alwaysOnTop.checked,
     autoStart: autoStart.checked,
     debug: debug.checked,
-    skinId: selectedSkin
+    skinId: selectedSkin,
+    hydration: readHydration()
   };
 }
 
@@ -169,7 +199,12 @@ function signature(settings: PetSettings | null): string {
     settings.alwaysOnTop,
     settings.autoStart,
     settings.debug,
-    settings.skinId
+    settings.skinId,
+    settings.hydration.enabled,
+    settings.hydration.dailyMl,
+    settings.hydration.intervalMinutes,
+    settings.hydration.start,
+    settings.hydration.end
   ]);
 }
 
@@ -277,6 +312,19 @@ scale.addEventListener('change', () => {
 
 for (const toggle of [alwaysOnTop, autoStart, debug]) {
   toggle.addEventListener('change', () => {
+    void persistNow();
+  });
+}
+
+for (const input of [
+  hydrationEnabled,
+  hydrationDailyMl,
+  hydrationInterval,
+  hydrationStart,
+  hydrationEnd
+]) {
+  input.addEventListener('change', () => {
+    writeHydration(readHydration());
     void persistNow();
   });
 }

@@ -38,6 +38,73 @@ fn default_skin() -> String {
     DEFAULT_SKIN.to_string()
 }
 
+pub const DEFAULT_HYDRATION_DAILY_ML: u32 = 2000;
+pub const DEFAULT_HYDRATION_INTERVAL_MINUTES: u32 = 90;
+pub const DEFAULT_HYDRATION_START: &str = "08:00";
+pub const DEFAULT_HYDRATION_END: &str = "22:00";
+pub const MIN_HYDRATION_DAILY_ML: u32 = 500;
+pub const MAX_HYDRATION_DAILY_ML: u32 = 6000;
+pub const MIN_HYDRATION_INTERVAL_MINUTES: u32 = 15;
+pub const MAX_HYDRATION_INTERVAL_MINUTES: u32 = 360;
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct HydrationSettings {
+    pub enabled: bool,
+    pub daily_ml: u32,
+    pub interval_minutes: u32,
+    pub start: String,
+    pub end: String,
+}
+
+impl Default for HydrationSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            daily_ml: DEFAULT_HYDRATION_DAILY_ML,
+            interval_minutes: DEFAULT_HYDRATION_INTERVAL_MINUTES,
+            start: DEFAULT_HYDRATION_START.into(),
+            end: DEFAULT_HYDRATION_END.into(),
+        }
+    }
+}
+
+fn parse_hhmm(value: &str) -> Option<u32> {
+    let (hours, minutes) = value.split_once(':')?;
+    if hours.len() != 2 || minutes.len() != 2 {
+        return None;
+    }
+    let hours: u32 = hours.parse().ok()?;
+    let minutes: u32 = minutes.parse().ok()?;
+    if hours < 24 && minutes < 60 {
+        Some(hours * 60 + minutes)
+    } else {
+        None
+    }
+}
+
+impl HydrationSettings {
+    fn sanitize(&mut self) {
+        self.daily_ml = self
+            .daily_ml
+            .clamp(MIN_HYDRATION_DAILY_ML, MAX_HYDRATION_DAILY_ML);
+        self.interval_minutes = self.interval_minutes.clamp(
+            MIN_HYDRATION_INTERVAL_MINUTES,
+            MAX_HYDRATION_INTERVAL_MINUTES,
+        );
+        match (parse_hhmm(&self.start), parse_hhmm(&self.end)) {
+            (Some(start), Some(end)) if end > start => {
+                self.start = format!("{:02}:{:02}", start / 60, start % 60);
+                self.end = format!("{:02}:{:02}", end / 60, end % 60);
+            }
+            _ => {
+                self.start = DEFAULT_HYDRATION_START.into();
+                self.end = DEFAULT_HYDRATION_END.into();
+            }
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -48,6 +115,7 @@ pub struct Settings {
     pub skin_id: String,
     pub window_x: Option<i32>,
     pub window_y: Option<i32>,
+    pub hydration: HydrationSettings,
 }
 
 impl Default for Settings {
@@ -60,6 +128,7 @@ impl Default for Settings {
             skin_id: default_skin(),
             window_x: None,
             window_y: None,
+            hydration: HydrationSettings::default(),
         }
     }
 }
@@ -81,6 +150,7 @@ impl Settings {
         if !SUPPORTED_SKINS.contains(&self.skin_id.as_str()) && !imported_id {
             self.skin_id = default_skin();
         }
+        self.hydration.sanitize();
     }
 }
 
@@ -225,6 +295,7 @@ mod tests {
                 skin_id: "not-installed".into(),
                 window_x: None,
                 window_y: None,
+                hydration: HydrationSettings::default(),
             })
             .expect("save");
         assert_eq!(saved.scale, MAX_SCALE);
@@ -319,5 +390,46 @@ mod tests {
         s.scale = 1.3;
         s.sanitize();
         assert_eq!(s.scale, MAX_SCALE);
+    }
+
+    #[test]
+    fn hydration_defaults_are_two_liters_every_ninety_minutes() {
+        let h = HydrationSettings::default();
+        assert!(h.enabled);
+        assert_eq!(h.daily_ml, 2000);
+        assert_eq!(h.interval_minutes, 90);
+        assert_eq!(h.start, "08:00");
+        assert_eq!(h.end, "22:00");
+        let mut s = Settings::default();
+        s.sanitize();
+        assert_eq!(s.hydration, h);
+    }
+
+    #[test]
+    fn hydration_values_and_time_window_are_sanitized() {
+        let mut h = HydrationSettings::default();
+        h.daily_ml = 1;
+        h.interval_minutes = 999;
+        h.start = "7:5".into();
+        h.end = "24:00".into();
+        h.sanitize();
+        assert_eq!(h.daily_ml, MIN_HYDRATION_DAILY_ML);
+        assert_eq!(h.interval_minutes, MAX_HYDRATION_INTERVAL_MINUTES);
+        assert_eq!(h.start, "08:00");
+        assert_eq!(h.end, "22:00");
+        h.daily_ml = 99999;
+        h.interval_minutes = 1;
+        h.start = "20:00".into();
+        h.end = "08:00".into();
+        h.sanitize();
+        assert_eq!(h.daily_ml, MAX_HYDRATION_DAILY_ML);
+        assert_eq!(h.interval_minutes, MIN_HYDRATION_INTERVAL_MINUTES);
+        assert_eq!(h.start, "08:00");
+        assert_eq!(h.end, "22:00");
+        h.start = "08:05".into();
+        h.end = "21:45".into();
+        h.sanitize();
+        assert_eq!(h.start, "08:05");
+        assert_eq!(h.end, "21:45");
     }
 }

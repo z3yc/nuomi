@@ -14,7 +14,7 @@
 > 图片是真实 Canvas 透明帧合成到演示背景上的预览，不是整屏截图。
 > 设置页见 [`docs/evidence/settings.png`](docs/evidence/settings.png)。
 
-## 当前状态（v0.1.12-prototype）
+## 当前状态（v0.1.13-prototype）
 
 开发机：Windows 10 家庭中文版 19045 x64。目标安装机器是 Windows 11 家庭中文版 26H2 x64
 （用户截图 build 26300.10251）；**本机验证不能替代 Win11 实机验收**。
@@ -37,6 +37,10 @@
 - **安装版可一键卸载**：设置页“卸载”卡片点“卸载糯米桌宠”→ 确认 → 启动 Windows
   卸载程序并关闭桌宠；开始菜单有“卸载糯米桌宠”快捷方式，Windows“应用和功能”也有条目。
   便携版点该按钮只提示“直接删除解压文件夹”，不会退出。
+- **喝水提醒**（设置页“喝水提醒”卡片）：默认每日 **2 L（2000 ml）**、每 **90 分钟**提醒、
+  默认只在 **08:00–22:00** 提醒；可改目标 ml、间隔分钟和开始/结束时间。
+  到点桌宠气泡显示“该喝水啦～今天目标 2 L（2000 ml）”，**点击气泡或桌宠**即关闭；
+  不点击则 **5 分钟自动消失**。修改后从当前时间重新计时；只提醒，不记录实际饮水量。
 - 左键拖动、松开保存位置、启动恢复位置、右下角复位；**按可见小狗轮廓 clamp，能拖到屏幕左右端**
   （透明窗口留白可伸出屏幕，不再被整个窗口矩形挡住）；散步/复位同样按可见轮廓计算；单实例
 - 托盘与右键菜单：“摸摸头”“去散步”“设置…”“回到右下角”“退出”
@@ -48,6 +52,7 @@
 - 全屏应用避让、自动更新、安装包代码签名
 
 验证记录：
+[v0.1.13 喝水提醒](docs/verification/2026-12-25-v0.1.13-hydration-reminder.md) ·
 [v0.1.12 点击卸载](docs/verification/2026-12-25-v0.1.12-click-uninstall.md) ·
 [v0.1.11 内置四只猫](docs/verification/2026-12-25-v0.1.11-built-in-cats.md) ·
 [v0.1.10 再添两只奶油小狗](docs/verification/2026-12-25-v0.1.10-more-cream-dogs.md) ·
@@ -169,10 +174,10 @@ pnpm tauri dev
 .\scripts\verify.ps1
 ```
 
-v0.1.12 验证结果：
+v0.1.13 验证结果：
 
-- Vitest：**35 通过**（sprite-animation 4、skins 4、其余 27）
-- Cargo：**21 通过**（新增 3 项导入校验/转换与 1 项 imported-id 设置测试；含边界测试）
+- Vitest：**41 通过**（原 35 + hydration 6：默认/清洗/时段/跨日/文字/5 分钟常量）
+- Cargo：**24 通过**（原 21 + hydration 设置 2 + 额外点击矩形 1）
 - `pnpm typecheck`、`pnpm build` 通过；GNU 链接的 `multiple non-default manifests`
   警告仍在；正式发行建议使用 MSVC 重建并复验 manifest
 
@@ -181,21 +186,22 @@ v0.1.12 验证结果：
 `triggerReaction()`、`triggerPetting()`、`walk()`、`startWalk(dir, ms)`、`stopWalk()`、
 `setDragging(bool)`、`debugSetScale(scale)`。
 
-## 本机测试安装包（v0.1.12）
+## 本机测试安装包（v0.1.13）
 
-有效产物在 `artifacts/v0.1.12-prototype/`，不纳入 Git 历史，对应标签 `v0.1.12-prototype`：
+有效产物在 `artifacts/v0.1.13-prototype/`，不纳入 Git 历史，对应标签 `v0.1.13-prototype`：
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `Nuomi-Pet-0.1.12-prototype-x64-setup.exe` | 21,756,300 字节 | `4f3d5e99ef5a6f204fd5dffce5e74a8c17cbba7ac9a4d4032e9d4a19c3dc3d67` |
-| `Nuomi-Pet-0.1.12-prototype-x64-portable.zip` | 23,882,709 字节 | `6edbfffd83032a4aab5f86c06e287ebe2db263f67e78418ce078e2aa7189597d` |
+| `Nuomi-Pet-0.1.13-prototype-x64-setup.exe` | 21,783,727 字节 | `51513ab90cc78bfba8b5081b32408eb727d35fd2ff20b3ae1fd8399f09cd6bb1` |
+| `Nuomi-Pet-0.1.13-prototype-x64-portable.zip` | 23,919,674 字节 | `9b9ad95974e2ab20788f2348c3e0102ba4f07113320668d092dd297278c2c82c` |
 
-便携版含 `nuomi-pet.exe` 43,068,296 字节、`WebView2Loader.dll` 160,880 字节。
-**未签名、未在 Windows 11 实机验证。** 本机已验证安装后开始菜单出现“卸载糯米桌宠”快捷方式
-（指向安装目录的 `uninstall.exe`），设置页按钮可启动卸载器，静默卸载后目录/注册表项/快捷方式
-全部移除。最终本机保留用户选择：胖福·狸花猫、30%，导入目录为空，位置 (1584,352)。
-卸载说明见 [`docs/verification/2026-12-25-v0.1.12-click-uninstall.md`](docs/verification/2026-12-25-v0.1.12-click-uninstall.md)
-及截图 [`docs/evidence/settings-uninstall.png`](docs/evidence/settings-uninstall.png)。
+便携版含 `nuomi-pet.exe` 43,236,763 字节、`WebView2Loader.dll` 160,880 字节。
+**未签名、未在 Windows 11 实机验证。** 本机已验证喝水提醒默认值、自定义设置、点击关闭、
+到时触发、5 分钟常量与自动消失回调；v0.1.13 安装/卸载退出码 0，快捷方式清理正常。
+最终本机保留用户选择：胖福·狸花猫、30%、hydration 默认值、导入目录为空，位置约 (1459,327)。
+喝水提醒说明见 [`docs/verification/2026-12-25-v0.1.13-hydration-reminder.md`](docs/verification/2026-12-25-v0.1.13-hydration-reminder.md)
+及截图 [`docs/evidence/settings-hydration.png`](docs/evidence/settings-hydration.png)、
+[`docs/evidence/hydration-reminder.png`](docs/evidence/hydration-reminder.png)。
 
 ## 目录结构
 

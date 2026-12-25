@@ -224,6 +224,7 @@ fn main() {
             open_settings,
             report_stage_status,
             overlay::update_hit_mask,
+            overlay::set_click_extra_rect,
             overlay::begin_drag,
             overlay::drag_to_cursor,
             overlay::end_drag,

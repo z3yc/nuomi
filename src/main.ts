@@ -7,7 +7,15 @@ import { PhotoPuppetStage } from './photo-puppet-stage';
 import { SpritePetStage } from './sprite-pet-stage';
 import { chooseBubble, type BubbleKind } from './pet-core/bubble';
 import { computeGaze, type GazeTarget } from './pet-core/gaze';
-import type { CursorEvent, PetSettings } from './pet-settings';
+import {
+  HYDRATION_NEXT_AT_KEY,
+  HYDRATION_VISIBLE_MS,
+  hydrationReminderText,
+  inHydrationWindow,
+  nextReminderAfter,
+  normalizeHydration
+} from './pet-core/hydration';
+import type { CursorEvent, HydrationSettings, PetSettings } from './pet-settings';
 import type { PetFrame, PetRenderer } from './pet-renderer';
 import { DEFAULT_SKIN_ID, getInstalledSkin, type SkinDefinition } from './skins';
 
@@ -32,6 +40,12 @@ const fatalMessage = byId<HTMLParagraphElement>('fatal-message');
 let stage: PetRenderer | null = null;
 let settings: PetSettings | null = null;
 let bubbleTimer: number | undefined;
+let hydrationReminderShowing = false;
+let hydrationHideTimer: number | undefined;
+let hydrationTimer: number | undefined;
+let hydrationNextAt: number | null = null;
+let hydrationSignature = '';
+let hydrationHitRectSet = false;
 let hudLastUpdate = 0;
 let maskLastUpdate = 0;
 let maskLastError = '';
@@ -51,13 +65,206 @@ const maskContext = maskCanvas.getContext('2d', { willReadFrequently: true });
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
-function showBubble(text: string, durationMs = 2000): void {
+function clearHydrationReminderFlags(): void {
+  hydrationReminderShowing = false;
+  if (hydrationHideTimer !== undefined) {
+    window.clearTimeout(hydrationHideTimer);
+    hydrationHideTimer = undefined;
+  }
+}
+
+function hydrationSignatureOf(hydration: HydrationSettings): string {
+  return [
+    hydration.enabled,
+    hydration.dailyMl,
+    hydration.intervalMinutes,
+    hydration.start,
+    hydration.end
+  ].join('|');
+}
+
+function readStoredHydrationNextAt(): number | null {
+  try {
+    const raw = window.localStorage.getItem(HYDRATION_NEXT_AT_KEY);
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeHydrationNextAt(value: number): void {
+  hydrationNextAt = value;
+  try {
+    window.localStorage.setItem(HYDRATION_NEXT_AT_KEY, String(value));
+  } catch {
+    // The in-memory schedule still works if storage is unavailable.
+  }
+}
+
+function clearHydrationNextAt(): void {
+  hydrationNextAt = null;
+  try {
+    window.localStorage.removeItem(HYDRATION_NEXT_AT_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+function clearHydrationTimer(): void {
+  if (hydrationTimer !== undefined) {
+    window.clearTimeout(hydrationTimer);
+    hydrationTimer = undefined;
+  }
+}
+
+function clearHydrationHitRect(): void {
+  if (!hydrationHitRectSet) return;
+  hydrationHitRectSet = false;
+  void invoke('set_click_extra_rect', { rect: null }).catch(() => {});
+}
+
+function syncHydrationBubbleHitRect(): void {
+  if (!hydrationReminderShowing || !bubble.classList.contains('visible')) {
+    clearHydrationHitRect();
+    return;
+  }
+  const bounds = bubble.getBoundingClientRect();
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  if (bounds.width <= 0 || bounds.height <= 0 || width <= 0 || height <= 0) return;
+  hydrationHitRectSet = true;
+  void invoke('set_click_extra_rect', {
+    rect: [
+      bounds.left / width,
+      bounds.top / height,
+      bounds.right / width,
+      bounds.bottom / height
+    ]
+  }).catch(() => {});
+}
+
+function scheduleHydrationTimer(): void {
+  clearHydrationTimer();
+  if (!settings || hydrationReminderShowing || hydrationNextAt === null) return;
+  if (!normalizeHydration(settings.hydration).enabled) return;
+  const delay = Math.max(0, hydrationNextAt - Date.now());
+  hydrationTimer = window.setTimeout(() => {
+    hydrationTimer = undefined;
+    hydrationTimerFired();
+  }, delay);
+}
+
+function hydrationTimerFired(): void {
+  if (!settings) return;
+  const hydration = normalizeHydration(settings.hydration);
+  if (!hydration.enabled) return;
+  const now = Date.now();
+  if (hydrationNextAt !== null && hydrationNextAt > now + 1000) {
+    scheduleHydrationTimer();
+    return;
+  }
+  if (!inHydrationWindow(now, hydration)) {
+    storeHydrationNextAt(nextReminderAfter(now, hydration));
+    scheduleHydrationTimer();
+    return;
+  }
+  showHydrationReminder(now, hydration);
+}
+
+function showHydrationReminder(now: number, hydration: HydrationSettings): void {
+  clearHydrationReminderFlags();
+  hydrationReminderShowing = true;
+  showBubble(hydrationReminderText(hydration.dailyMl), HYDRATION_VISIBLE_MS, true);
+  syncHydrationBubbleHitRect();
+  clearHydrationTimer();
+  const autoHideAt = now + HYDRATION_VISIBLE_MS;
+  storeHydrationNextAt(nextReminderAfter(autoHideAt, hydration));
+  hydrationHideTimer = window.setTimeout(() => {
+    hydrationHideTimer = undefined;
+    hydrationReminderShowing = false;
+    clearHydrationHitRect();
+    scheduleHydrationTimer();
+  }, HYDRATION_VISIBLE_MS);
+}
+
+function dismissHydrationReminder(now = Date.now()): void {
+  if (!hydrationReminderShowing) return;
+  clearHydrationReminderFlags();
+  clearHydrationHitRect();
+  window.clearTimeout(bubbleTimer);
+  bubbleTimer = undefined;
+  bubble.classList.remove('visible');
+  if (!settings) return;
+  const hydration = normalizeHydration(settings.hydration);
+  if (hydration.enabled) {
+    storeHydrationNextAt(nextReminderAfter(now, hydration));
+    scheduleHydrationTimer();
+  } else {
+    clearHydrationTimer();
+    clearHydrationNextAt();
+  }
+}
+
+function rescheduleHydrationFromNow(now = Date.now()): void {
+  if (!settings) return;
+  const hydration = normalizeHydration(settings.hydration);
+  clearHydrationTimer();
+  if (!hydration.enabled) {
+    clearHydrationNextAt();
+    return;
+  }
+  storeHydrationNextAt(nextReminderAfter(now, hydration));
+  scheduleHydrationTimer();
+}
+
+function applyHydrationSettings(next: PetSettings): void {
+  const hydration = normalizeHydration(next.hydration);
+  const signature = hydrationSignatureOf(hydration);
+  if (signature === hydrationSignature) return;
+  const isInitial = hydrationSignature === '';
+  hydrationSignature = signature;
+  const hadVisibleReminder = hydrationReminderShowing;
+  clearHydrationReminderFlags();
+  if (hadVisibleReminder) {
+    window.clearTimeout(bubbleTimer);
+    bubbleTimer = undefined;
+    bubble.classList.remove('visible');
+  }
+  clearHydrationHitRect();
+  clearHydrationTimer();
+  if (!hydration.enabled) {
+    clearHydrationNextAt();
+    return;
+  }
+  const now = Date.now();
+  if (isInitial) {
+    const stored = readStoredHydrationNextAt();
+    if (stored !== null && stored > now && inHydrationWindow(stored, hydration)) {
+      hydrationNextAt = stored;
+      scheduleHydrationTimer();
+      return;
+    }
+  }
+  storeHydrationNextAt(nextReminderAfter(now, hydration));
+  scheduleHydrationTimer();
+}
+
+function showBubble(text: string, durationMs = 2000, keepHydration = false): void {
+  if (hydrationReminderShowing && !keepHydration) {
+    // A different bubble replaced the water reminder: treat it as dismissed.
+    clearHydrationReminderFlags();
+    clearHydrationHitRect();
+    rescheduleHydrationFromNow();
+  }
   window.clearTimeout(bubbleTimer);
   bubble.textContent = text;
   bubble.classList.add('visible');
   positionBubble();
   bubbleTimer = window.setTimeout(() => {
     bubble.classList.remove('visible');
+    bubbleTimer = undefined;
   }, durationMs);
 }
 
@@ -103,6 +310,7 @@ function updateHud(): void {
 function applySettings(next: PetSettings): void {
   const skinChanged = settings !== null && settings.skinId !== next.skinId;
   settings = next;
+  applyHydrationSettings(next);
   debugHud.classList.toggle('visible', next.debug && !fatal);
   stage?.setScale(next.scale);
   if (next.debug) updateHud();
@@ -159,6 +367,7 @@ function publishMask(canvas: HTMLCanvasElement): void {
       speechAnchor = null;
     }
     positionBubble();
+    syncHydrationBubbleHitRect();
     void invoke('update_hit_mask', {
       width: MASK_WIDTH,
       height: MASK_HEIGHT,
@@ -248,6 +457,11 @@ let pointerState: PointerState | null = null;
 function registerInteractions(): void {
   window.addEventListener('pointerdown', event => {
     if (event.button !== 0 || fatal) return;
+    if (hydrationReminderShowing) {
+      dismissHydrationReminder();
+      event.preventDefault();
+      return;
+    }
     if (stage?.isWalking?.()) stage.stopWalk?.();
     pointerState = {
       id: event.pointerId,
@@ -424,7 +638,12 @@ async function boot(): Promise<void> {
         cursor: lastCursor,
         gaze: lastGaze,
         bubble: bubble.classList.contains('visible') ? bubble.textContent : null,
-        puppet: stage?.getDebugState?.() ?? null
+        puppet: stage?.getDebugState?.() ?? null,
+        hydration: {
+          enabled: settings ? normalizeHydration(settings.hydration).enabled : null,
+          showing: hydrationReminderShowing,
+          nextAt: hydrationNextAt
+        }
       }),
       canvasDataUrl: () => stage?.getCanvas()?.toDataURL('image/png') ?? null,
       forceBlink: () => stage?.forceBlink?.(),
@@ -435,7 +654,11 @@ async function boot(): Promise<void> {
         stage?.startWalk?.(direction, durationMs) ?? false,
       stopWalk: () => stage?.stopWalk?.(),
       setDragging: (dragging: boolean) => stage?.setDragging?.(dragging),
-      debugSetScale: (scale: number) => stage?.setScale(scale)
+      debugSetScale: (scale: number) => stage?.setScale(scale),
+      triggerHydrationReminder: () => {
+        if (settings) showHydrationReminder(Date.now(), normalizeHydration(settings.hydration));
+      },
+      dismissHydrationReminder: () => dismissHydrationReminder()
     };
   } catch (error) {
     showFatal(error);

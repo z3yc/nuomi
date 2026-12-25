@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.13-prototype — 2026-12-25
+
+### Added
+
+- Water reminder for the desktop pet:
+  - Settings → **喝水提醒** card with enable toggle, daily goal (ml, default
+    **2000 ml = 2 L**), interval (minutes, default **90**), and an active
+    reminder window (default **08:00–22:00**). Changes save immediately and
+    restart the countdown from now.
+  - Due reminders use the pet's speech bubble: “该喝水啦～今天目标 2 L（2000 ml）”.
+    The bubble and pet are clickable to dismiss; if not clicked the reminder
+    disappears automatically after **5 minutes**, then the next reminder is
+    scheduled 90 minutes later. Outside the active window the next reminder
+    rolls to the following window start. The next reminder time is persisted
+    in localStorage across pet reloads/restarts.
+  - Custom click-through hit rectangle (`overlay::set_click_extra_rect`) makes
+    the reminder bubble clickable without changing pet geometry clamps.
+  - Rust `HydrationSettings` defaults/sanitizer + 2 tests; 6 Vitest hydration
+    schedule tests + 1 overlay hit-rect test. Totals: **Vitest 41, Cargo 24**.
+
 ## 0.1.12-prototype — 2026-12-25
 
 ### Added

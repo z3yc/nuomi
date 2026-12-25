@@ -343,3 +343,35 @@ footer p {
 #uninstall-status.error {
   color: #a34332;
 }
+
+.hydration-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 10px 0 6px;
+}
+
+.hydration-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hydration-grid input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffdf9;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+}
+
+.hydration-grid input:focus {
+  outline: 2px solid #d2a98e;
+  outline-offset: 1px;
+}

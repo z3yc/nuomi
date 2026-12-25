@@ -2,8 +2,9 @@
 //! click-through and drag. Geometry helpers live in `overlay_logic`.
 
 use crate::overlay_logic::{
-    clamp_window_with_visible_bounds, intersects_virtual_desktop, place_window, sample_mask,
-    visible_bounds, visible_margins, VisibleBounds, WindowPoint, WindowSize, WorkArea,
+    clamp_window_with_visible_bounds, intersects_virtual_desktop, place_window,
+    point_in_normalized_rect, sample_mask, visible_bounds, visible_margins, VisibleBounds,
+    WindowPoint, WindowSize, WorkArea,
 };
 use crate::settings::SettingsStore;
 use serde::Serialize;
@@ -50,6 +51,10 @@ struct DragAnchor {
 #[derive(Default)]
 pub struct OverlayState {
     mask: Mutex<Mask>,
+    /// Optional clickable rectangle for the hydration reminder bubble, in
+    /// normalized window coordinates. Kept separate from the pet mask so it
+    /// never changes drag/walk geometry clamps.
+    hit_extra: Mutex<Option<[f64; 4]>>,
     dragging: std::sync::atomic::AtomicBool,
     applied_ignore: std::sync::atomic::AtomicBool,
     drag_anchor: Mutex<Option<DragAnchor>>,
@@ -412,23 +417,28 @@ fn spawn_cursor_loop(app: AppHandle, window: WebviewWindow) {
             );
 
             let dragging = state.dragging.load(Ordering::SeqCst);
-            let hit = dragging
-                || state
-                    .mask
-                    .lock()
-                    .map(|mask| {
-                        sample_mask(
-                            &mask.data,
-                            mask.width,
-                            mask.height,
-                            rel_x,
-                            rel_y,
-                            geometry.width,
-                            geometry.height,
-                            MASK_ALPHA_THRESHOLD,
-                        )
-                    })
-                    .unwrap_or(false);
+            let mask_hit = state
+                .mask
+                .lock()
+                .map(|mask| {
+                    sample_mask(
+                        &mask.data,
+                        mask.width,
+                        mask.height,
+                        rel_x,
+                        rel_y,
+                        geometry.width,
+                        geometry.height,
+                        MASK_ALPHA_THRESHOLD,
+                    )
+                })
+                .unwrap_or(false);
+            let extra_hit = state
+                .hit_extra
+                .lock()
+                .map(|rect| point_in_normalized_rect(*rect, u, v))
+                .unwrap_or(false);
+            let hit = dragging || mask_hit || extra_hit;
             let desired_ignore = !hit;
             let applied_ignore = state.applied_ignore.load(Ordering::SeqCst);
             if desired_ignore != applied_ignore {
@@ -469,6 +479,35 @@ pub fn update_hit_mask(
     mask.width = width;
     mask.height = height;
     mask.data = data;
+    Ok(())
+}
+
+/// Makes the visible hydration reminder bubble itself clickable. Pass `None`
+/// whenever that reminder is hidden. The rectangle is [left, top, right,
+/// bottom] in normalized window coordinates (0..1), matching CSS pixels.
+#[tauri::command]
+pub fn set_click_extra_rect(
+    state: tauri::State<'_, OverlayState>,
+    rect: Option<[f64; 4]>,
+) -> Result<(), String> {
+    let sanitized = rect.and_then(|[left, top, right, bottom]| {
+        if left.is_finite()
+            && top.is_finite()
+            && right.is_finite()
+            && bottom.is_finite()
+            && right > left
+            && bottom > top
+        {
+            Some([left.max(0.0), top.max(0.0), right.min(1.0), bottom.min(1.0)])
+                .filter(|[left, top, right, bottom]| right > left && bottom > top)
+        } else {
+            None
+        }
+    });
+    *state
+        .hit_extra
+        .lock()
+        .map_err(|_| "点击区域锁已损坏".to_string())? = sanitized;
     Ok(())
 }
 
